@@ -6,6 +6,8 @@ import { AuthContext } from "../../Context/AuthContext";
 
 const AdminPanel = lazy(() => import("./AdminPanel"));
 const VehiclePanelDB = lazy(() => import("./VehiclePanelDB"));
+const AgentPanel = lazy(() => import("./AgentPanel"));
+const HotelAdminPanel = lazy(() => import("./HotelAdminPanel"));
 
 export const DashboardHome = () => {
   const auth = useContext(AuthContext);
@@ -22,6 +24,8 @@ export const DashboardHome = () => {
     <Suspense fallback={<div>Loading...</div>}>
       {role === "admin" && <AdminPanel />}
       {role === "vehicle_admin" && <VehiclePanelDB />}
+      {role === "agent" && <AgentPanel />}
+      {role === "hotel_admin" && <HotelAdminPanel />}
 
     </Suspense>
   );

@@ -1,0 +1,361 @@
+.addinv-container {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 28px;
+    box-sizing: border-box;
+}
+
+.addinv-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.addinv-title {
+    margin: 0;
+    color: #0f172a;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.addinv-subtitle {
+    margin: 4px 0 0;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.addinv-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.addinv-link {
+    font-size: 13px;
+    font-weight: 500;
+    color: #2563eb;
+    text-decoration: none;
+}
+
+.addinv-link:hover {
+    text-decoration: underline;
+}
+
+.addinv-draft-btn {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Method Selection Modal */
+.addinv-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(15, 23, 42, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.addinv-modal {
+    width: 100%;
+    max-width: 620px;
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 26px;
+    box-shadow: 0 20px 35px rgba(15, 23, 42, 0.18);
+}
+
+.addinv-modal-title {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.addinv-modal-sub {
+    margin: 0 0 20px;
+    font-size: 14px;
+    color: #64748b;
+}
+
+.addinv-mode-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.addinv-mode-card {
+    text-align: left;
+    padding: 20px;
+    border-radius: 12px;
+    border: 2px solid #e2e8f0;
+    background: #ffffff;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.addinv-mode-card:hover:not(:disabled) {
+    border-color: #0f5132;
+    transform: translateY(-2px);
+}
+
+.addinv-mode-card:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: #f8fafc;
+}
+
+.addinv-mode-badge {
+    align-self: flex-start;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #ecfdf5;
+    color: #047857;
+}
+
+.addinv-mode-badge--soon {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.addinv-mode-card h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.addinv-mode-card p {
+    margin: 0;
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.45;
+}
+
+/* Stepper */
+.addinv-stepper {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 22px;
+}
+
+.addinv-step-pill {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.addinv-step-pill.active {
+    border-color: #0f5132;
+    background: #ecfdf5;
+    color: #0f5132;
+}
+
+.addinv-step-pill.done {
+    border-color: #a7f3d0;
+    color: #047857;
+}
+
+/* Card & Form */
+.addinv-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.addinv-card-title {
+    margin: 0 0 4px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.addinv-card-desc {
+    margin: 0 0 18px;
+    font-size: 13px;
+    color: #64748b;
+}
+
+.addinv-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.addinv-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.addinv-field--full {
+    grid-column: 1 / -1;
+}
+
+.addinv-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.addinv-input {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 14px;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.addinv-input:focus {
+    border-color: #0f5132;
+    box-shadow: 0 0 0 3px rgba(15, 81, 50, 0.12);
+}
+
+/* RoomType Subcard */
+.addinv-rt-box {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px;
+    background: #f8fafc;
+    margin-bottom: 14px;
+}
+
+.addinv-rt-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.addinv-rt-head h4 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.addinv-config-mini {
+    display: grid;
+    grid-template-columns: 1fr 110px 110px 32px;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.addinv-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.addinv-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.addinv-btn--primary {
+    background: #0f5132;
+    color: #ffffff;
+}
+
+.addinv-btn--primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.addinv-btn--secondary {
+    background: #f1f5f9;
+    color: #334155;
+}
+
+/* SSE Progress Feed */
+.addinv-sse-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 16px 0;
+}
+
+.addinv-sse-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    font-size: 14px;
+    color: #0f172a;
+}
+
+.addinv-sse-item--done {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #065f46;
+}
+
+.addinv-sse-item--error {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #b91c1c;
+}
+
+@media (max-width: 720px) {
+    .addinv-container {
+        padding: 16px;
+    }
+
+    .addinv-mode-grid,
+    .addinv-grid,
+    .addinv-stepper {
+        grid-template-columns: 1fr;
+    }
+
+    .addinv-config-mini {
+        grid-template-columns: 1fr 90px 30px;
+    }
+}

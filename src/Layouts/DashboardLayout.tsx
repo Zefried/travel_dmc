@@ -1,7 +1,7 @@
 import { useState, useContext } from "react";
 import { Sidebar } from "../Components/Sidebar";
 import { Navbar } from "../Components/Navbar";
-import { menus } from "../Components/Menu";
+import { getSidebarNavigation } from "../config/navigation";
 import { Outlet } from "react-router-dom";
 import { AuthContext } from "../Context/AuthContext";
 import "../Components/Style/Dashboard.css";
@@ -16,7 +16,7 @@ export const DashboardLayout = () => {
 
   if (!user?.role) return null;
 
-  const menu = menus[user.role];
+  const menu = getSidebarNavigation(user.role);
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [openMenu, setOpenMenu] = useState<string | null>(null);

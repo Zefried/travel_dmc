@@ -1,239 +1,300 @@
-import { useState, useEffect } from 'react';
-import Axios from '../../../../api/axios';
-import { toast } from 'react-hot-toast';
-import { Calendar as CalendarIcon, Car, CheckCircle, XCircle, Info, MessageSquare } from 'lucide-react';
-import './RequestBookingStatus.css';
-
-interface Vehicle {
-    id: number;
-    name: string;
-    registration_no: string;
-    type: string;
-}
-
-interface VehicleAdmin {
-    id: number;
-    name: string;
-    phone: string;
-    email: string;
-}
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Plus, Ban, Send, X } from "lucide-react";
+import { toast } from "react-hot-toast";
+import Axios from "../../../../api/axios";
+import "./RequestBookingStatus.css";
 
 interface BookingRequest {
-    id: number;
-    vehicle_id: number;
-    main_admin_id: number;
-    vehicle_admin_id: number;
-    start_date: string;
-    end_date: string;
-    passenger_count: number;
-    requested_price: number | null;
-    note: string | null;
-    rejection_note: string | null;
-    status: 'pending' | 'accepted' | 'rejected';
-    created_at: string;
-    vehicle: Vehicle;
-    vehicle_admin: VehicleAdmin;
+  id: number;
+  vehicle_id: number;
+  start_date: string;
+  end_date: string;
+  passenger_count: number;
+  requested_price: number | null;
+  note: string | null;
+  rejection_note: string | null;
+  status: "pending" | "accepted" | "rejected" | "cancelled";
+  vehicle?: { id: number; name: string; registration_no: string; type: string };
+  vehicle_admin?: { id: number; name: string; phone: string; email: string };
 }
 
+interface ReplacementVehicle {
+  id: number;
+  name: string;
+  type: string;
+  model: string | null;
+  registration_no: string;
+  seating_capacity: number;
+  vehicle_admin?: { id: number; name: string; phone?: string };
+}
+
+type StatusFilter = "all" | "pending" | "accepted" | "rejected" | "cancelled";
+
 const RequestBookingStatus = () => {
-    const [requests, setRequests] = useState<BookingRequest[]>([]);
-    const [loading, setLoading] = useState(true);
+  const [requests, setRequests] = useState<BookingRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [search, setSearch] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
-    // Filter state
-    const [filterStartDate, setFilterStartDate] = useState('');
-    const [filterEndDate, setFilterEndDate] = useState('');
+  const [cancelTarget, setCancelTarget] = useState<BookingRequest | null>(null);
+  const [cancellationNote, setCancellationNote] = useState("");
+  const [cancelling, setCancelling] = useState(false);
 
-    useEffect(() => {
-        fetchRequests();
-    }, []);
+  const [replacementContext, setReplacementContext] = useState<BookingRequest | null>(null);
+  const [replacementVehicles, setReplacementVehicles] = useState<ReplacementVehicle[]>([]);
+  const [requestingVehicleId, setRequestingVehicleId] = useState<number | null>(null);
 
-    const fetchRequests = async () => {
-        setLoading(true);
-        try {
-            const response = await Axios.get('/admin/vehicles/booking-requests/status');
-            if (response.data.status) {
-                setRequests(response.data.data);
-            }
-        } catch (error) {
-            console.error('Error fetching booking requests:', error);
-            toast.error('Failed to load booking statuses.');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const getFilteredBookings = () => {
-        if (!filterStartDate || !filterEndDate) return [];
-        return requests.filter(req =>
-            req.status === 'accepted' &&
-            req.start_date <= filterEndDate &&
-            req.end_date >= filterStartDate
-        );
-    };
-
-    if (loading) {
-        return (
-            <div className="req-status__loading">
-                <div className="req-status__spinner"></div>
-            </div>
-        );
+  const fetchRequests = async () => {
+    setLoading(true);
+    try {
+      const res = await Axios.get("/admin/vehicles/booking-requests/status");
+      if (res.data?.status) setRequests(res.data.data || []);
+    } catch {
+      toast.error("Failed to load booking statuses.");
+    } finally {
+      setLoading(false);
     }
+  };
 
-    return (
-        <div className="req-status">
-            <div className="req-status__header">
-                <h1 className="req-status__title">
-                    <CalendarIcon className="req-status__title-icon" />
-                    Booking Request Status
-                </h1>
-                <p className="req-status__subtitle">Track the status of your vehicle booking requests and view confirmed dates.</p>
-            </div>
+  useEffect(() => {
+    fetchRequests();
+  }, []);
 
-            <div className="req-status__layout">
-                {/* Left Side: Filters & Results */}
-                <div className="req-status__sidebar">
-                    <div className="req-status__panel">
-                        <h2 className="req-status__panel-title">Check Availability Range</h2>
-                        <p className="req-status__panel-subtitle">Verify if you already have confirmed vehicles assigned for specific dates.</p>
-                        <div className="req-status__form">
-                            <div className="req-status__field">
-                                <label className="req-status__label">Start Date</label>
-                                <input
-                                    type="date"
-                                    value={filterStartDate}
-                                    onChange={(e) => setFilterStartDate(e.target.value)}
-                                    className="req-status__input"
-                                />
-                            </div>
-                            <div className="req-status__field">
-                                <label className="req-status__label">End Date</label>
-                                <input
-                                    type="date"
-                                    value={filterEndDate}
-                                    onChange={(e) => setFilterEndDate(e.target.value)}
-                                    min={filterStartDate}
-                                    className="req-status__input"
-                                />
-                            </div>
-                        </div>
-                    </div>
+  const counts = useMemo(() => {
+    const map = { all: requests.length, pending: 0, accepted: 0, rejected: 0, cancelled: 0 };
+    requests.forEach((r) => {
+      map[r.status] = (map[r.status] || 0) + 1;
+    });
+    return map;
+  }, [requests]);
 
-                    {filterStartDate && filterEndDate && (
-                        <div className="req-status__panel">
-                            <h3 className="req-status__panel-title">Bookings in Range</h3>
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return requests.filter((r) => {
+      if (statusFilter !== "all" && r.status !== statusFilter) return false;
+      if (startDate && r.end_date.slice(0, 10) < startDate) return false;
+      if (endDate && r.start_date.slice(0, 10) > endDate) return false;
+      if (!q) return true;
+      return (
+        (r.vehicle?.name || "").toLowerCase().includes(q) ||
+        (r.vehicle?.registration_no || "").toLowerCase().includes(q) ||
+        (r.vehicle_admin?.name || "").toLowerCase().includes(q)
+      );
+    });
+  }, [requests, statusFilter, search, startDate, endDate]);
 
-                            {getFilteredBookings().length === 0 ? (
-                                <p className="req-status__empty-text">No confirmed bookings in this date range.</p>
-                            ) : (
-                                <div className="req-status__results req-status__scrollbar">
-                                    {getFilteredBookings().map(req => (
-                                        <div key={req.id} className="req-status__card">
-                                            <div className="req-status__card-header">
-                                                <Car className="req-status__card-icon" />
-                                                {req.vehicle?.name}
-                                            </div>
-                                            <div className="req-status__card-reg">{req.vehicle?.registration_no}</div>
-                                            <div className="req-status__card-dates">
-                                                {new Date(req.start_date).toLocaleDateString()} to {new Date(req.end_date).toLocaleDateString()}
-                                            </div>
-                                            <div className="req-status__card-footer">
-                                                <div className="req-status__card-meta">
-                                                    <span>Passengers</span>
-                                                    <strong>{req.passenger_count}</strong>
-                                                </div>
-                                                <div className="req-status__card-meta">
-                                                    <span>Owner</span>
-                                                    <strong className="req-status__truncate">{req.vehicle_admin?.name || 'N/A'}</strong>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </div>
+  const handleConfirmCancel = async () => {
+    if (!cancelTarget) return;
+    setCancelling(true);
+    try {
+      const res = await Axios.patch(`/admin/vehicles/booking-requests/${cancelTarget.id}/cancel`, {
+        cancellation_note: cancellationNote.trim() || null,
+      });
+      if (res.data?.status) {
+        const updated: BookingRequest = res.data.data;
+        setRequests((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+        toast.success("Booking request cancelled.");
+        setReplacementContext(updated);
+        setReplacementVehicles(res.data.replacement_vehicles || []);
+        setCancelTarget(null);
+        setCancellationNote("");
+      }
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(msg || "Failed to cancel booking request.");
+    } finally {
+      setCancelling(false);
+    }
+  };
 
-                {/* Right Side: Data Table */}
-                <div className="req-status__content">
-                    <div className="req-status__table-panel">
-                        <div className="req-status__table-header">
-                            <h2 className="req-status__table-title">All Requests History</h2>
-                        </div>
-                        <div className="req-status__table-wrap">
-                            <table className="req-status__table">
-                                <thead>
-                                    <tr className="req-status__row-head">
-                                        <th className="req-status__th">Date Range</th>
-                                        <th className="req-status__th">Vehicle & Owner</th>
-                                        <th className="req-status__th">Details</th>
-                                        <th className="req-status__th">Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {requests.length === 0 ? (
-                                        <tr>
-                                            <td colSpan={4} className="req-status__empty">
-                                                You haven't made any booking requests yet.
-                                            </td>
-                                        </tr>
-                                    ) : (
-                                        requests.map((req) => (
-                                            <tr key={req.id} className="req-status__row">
-                                                <td className="req-status__td">
-                                                    <div className="req-status__date-primary">
-                                                        {new Date(req.start_date).toLocaleDateString()}
-                                                    </div>
-                                                    <div className="req-status__date-secondary">
-                                                        to {new Date(req.end_date).toLocaleDateString()}
-                                                    </div>
-                                                </td>
-                                                <td className="req-status__td">
-                                                    <div className="req-status__vehicle-name">{req.vehicle?.name}</div>
-                                                    <div className="req-status__vehicle-reg">{req.vehicle?.registration_no}</div>
-                                                    <div className="req-status__owner-name">Owner: {req.vehicle_admin?.name || 'N/A'}</div>
-                                                </td>
-                                                <td className="req-status__td">
-                                                    <div className="req-status__detail-item">
-                                                        <span>Passengers:</span> {req.passenger_count}
-                                                    </div>
-                                                    {req.requested_price && (
-                                                        <div className="req-status__detail-item">
-                                                            <span>Offered Price:</span> ₹{req.requested_price}
-                                                        </div>
-                                                    )}
-                                                    {req.note && (
-                                                        <div className="req-status__note">
-                                                            <MessageSquare className="req-status__note-icon" />
-                                                            <span title={req.note}>{req.note}</span>
-                                                        </div>
-                                                    )}
-                                                    {req.status === 'rejected' && req.rejection_note && (
-                                                        <div className="req-status__rejection-note">
-                                                            <Info className="req-status__note-icon" />
-                                                            <span>Reason: {req.rejection_note}</span>
-                                                        </div>
-                                                    )}
-                                                </td>
-                                                <td className="req-status__td">
-                                                    <span className={`req-status__badge req-status__badge--${req.status}`}>
-                                                        {req.status === 'pending' && <Info className="req-status__badge-icon" />}
-                                                        {req.status === 'accepted' && <CheckCircle className="req-status__badge-icon" />}
-                                                        {req.status === 'rejected' && <XCircle className="req-status__badge-icon" />}
-                                                        {req.status === 'accepted' ? 'Confirmed' : req.status}
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        ))
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
+  const handleRequestReplacement = async (vehicleId: number) => {
+    if (!replacementContext) return;
+    setRequestingVehicleId(vehicleId);
+    try {
+      const res = await Axios.post("/admin/vehicles/booking-requests", {
+        vehicle_id: vehicleId,
+        start_date: replacementContext.start_date.slice(0, 10),
+        end_date: replacementContext.end_date.slice(0, 10),
+        passenger_count: replacementContext.passenger_count,
+        requested_price: replacementContext.requested_price,
+        note: `Replacement for cancelled booking #${replacementContext.id}`,
+      });
+      if (res.data?.status) {
+        toast.success("Replacement booking request sent!");
+        setReplacementContext(null);
+        setReplacementVehicles([]);
+        fetchRequests();
+      }
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(msg || "Failed to send replacement request.");
+    } finally {
+      setRequestingVehicleId(null);
+    }
+  };
+
+  return (
+    <div className="vbs-container">
+      <div className="vbs-header">
+        <div>
+          <h1 className="vbs-title">Vehicle Booking Status</h1>
+          <p className="vbs-subtitle">Track pending, accepted, rejected, and cancelled vehicle booking requests.</p>
         </div>
-    );
+        <Link to="/dashboard/request-vehicle-booking" className="vbs-btn-primary">
+          <Plus size={15} /> Request Booking
+        </Link>
+      </div>
+
+      <div className="vbs-filter-card">
+        <div className="vbs-tabs">
+          {(["all", "pending", "accepted", "rejected", "cancelled"] as StatusFilter[]).map((s) => (
+            <button
+              key={s}
+              type="button"
+              className={`vbs-tab ${statusFilter === s ? "vbs-tab-active" : ""}`}
+              onClick={() => setStatusFilter(s)}
+            >
+              {s.charAt(0).toUpperCase() + s.slice(1)} ({counts[s]})
+            </button>
+          ))}
+        </div>
+
+        <div className="vbs-filter-row">
+          <div className="vbs-field">
+            <label className="vbs-label">Search Vehicle / Owner</label>
+            <input className="vbs-input" placeholder="Name, reg no, owner..." value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+          <div className="vbs-field">
+            <label className="vbs-label">From Date</label>
+            <input type="date" className="vbs-input" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+          </div>
+          <div className="vbs-field">
+            <label className="vbs-label">To Date</label>
+            <input type="date" className="vbs-input" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
+          </div>
+          {(search || startDate || endDate || statusFilter !== "all") && (
+            <button
+              type="button"
+              className="vbs-btn-secondary"
+              style={{ height: 36 }}
+              onClick={() => { setSearch(""); setStartDate(""); setEndDate(""); setStatusFilter("all"); }}
+            >
+              Clear Filters
+            </button>
+          )}
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="vbs-empty">Loading booking requests...</div>
+      ) : filtered.length === 0 ? (
+        <div className="vbs-empty">No booking requests match your filters.</div>
+      ) : (
+        <div className="vbs-grid">
+          {filtered.map((req) => (
+            <article key={req.id} className="vbs-card">
+              <div className="vbs-card-head">
+                <div>
+                  <h3 className="vbs-card-title">{req.vehicle?.name || `Vehicle #${req.vehicle_id}`}</h3>
+                  <div className="vbs-card-reg">
+                    {req.vehicle?.registration_no || "—"} {req.vehicle?.type ? `• ${req.vehicle.type}` : ""}
+                  </div>
+                </div>
+                <span className={`vbs-status vbs-status-${req.status}`}>{req.status}</span>
+              </div>
+
+              <div className="vbs-meta">
+                <span><strong>Dates:</strong> {req.start_date.slice(0, 10)} → {req.end_date.slice(0, 10)}</span>
+                <span><strong>Passengers:</strong> {req.passenger_count}</span>
+                <span><strong>Owner:</strong> {req.vehicle_admin?.name || "—"}</span>
+                <span><strong>Offered:</strong> {req.requested_price != null ? `₹${Number(req.requested_price).toLocaleString()}` : "—"}</span>
+              </div>
+
+              {req.note && <div className="vbs-note"><strong>Note:</strong> {req.note}</div>}
+              {req.rejection_note && (
+                <div className="vbs-note vbs-note-warn">
+                  <strong>{req.status === "cancelled" ? "Cancellation Reason" : "Rejection Reason"}:</strong> {req.rejection_note}
+                </div>
+              )}
+
+              <div className="vbs-card-footer">
+                <span style={{ fontSize: 12, color: "#64748b" }}>Request #{req.id}</span>
+                {(req.status === "pending" || req.status === "accepted") && (
+                  <button type="button" className="vbs-btn-danger" onClick={() => { setCancelTarget(req); setCancellationNote(""); }}>
+                    <Ban size={13} /> Cancel Booking
+                  </button>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {cancelTarget && (
+        <div className="vbs-overlay" onClick={() => setCancelTarget(null)}>
+          <div className="vbs-modal" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <h2 style={{ margin: 0, fontSize: 18 }}>Cancel Booking #{cancelTarget.id}</h2>
+              <button type="button" className="vbs-btn-secondary" onClick={() => setCancelTarget(null)}><X size={14} /></button>
+            </div>
+            <p style={{ fontSize: 13, color: "#475569", margin: "0 0 12px" }}>
+              Cancelling <strong>{cancelTarget.vehicle?.name}</strong> ({cancelTarget.start_date.slice(0, 10)} → {cancelTarget.end_date.slice(0, 10)}).
+            </p>
+            <textarea
+              className="vbs-input"
+              rows={3}
+              placeholder="Optional cancellation reason..."
+              value={cancellationNote}
+              onChange={(e) => setCancellationNote(e.target.value)}
+            />
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 14 }}>
+              <button type="button" className="vbs-btn-secondary" onClick={() => setCancelTarget(null)}>Keep Booking</button>
+              <button type="button" className="vbs-btn-danger" disabled={cancelling} onClick={handleConfirmCancel}>
+                {cancelling ? "Cancelling..." : "Confirm Cancel"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {replacementContext && (
+        <div className="vbs-overlay" onClick={() => setReplacementContext(null)}>
+          <div className="vbs-modal" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <h2 style={{ margin: 0, fontSize: 18 }}>Available Replacement Vehicles</h2>
+              <button type="button" className="vbs-btn-secondary" onClick={() => setReplacementContext(null)}><X size={14} /></button>
+            </div>
+            <p style={{ fontSize: 13, color: "#64748b", margin: 0 }}>
+              For {replacementContext.start_date.slice(0, 10)} → {replacementContext.end_date.slice(0, 10)} ({replacementContext.passenger_count} passengers):
+            </p>
+            {replacementVehicles.length === 0 ? (
+              <div className="vbs-empty" style={{ marginTop: 12 }}>No available replacement vehicles found for these dates.</div>
+            ) : (
+              replacementVehicles.map((v) => (
+                <div key={v.id} className="vbs-rep-row">
+                  <div>
+                    <strong>{v.name}</strong> ({v.type}) • {v.registration_no}
+                    <div style={{ fontSize: 12, color: "#64748b" }}>Seats: {v.seating_capacity} • Owner: {v.vehicle_admin?.name || "—"}</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="vbs-btn-primary"
+                    disabled={requestingVehicleId === v.id}
+                    onClick={() => handleRequestReplacement(v.id)}
+                  >
+                    <Send size={13} /> {requestingVehicleId === v.id ? "Sending..." : "Request"}
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 };
 
 export default RequestBookingStatus;

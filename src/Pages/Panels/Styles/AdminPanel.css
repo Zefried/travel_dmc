@@ -1,356 +1,180 @@
-/* Container */
-.adp {
-  padding: 24px;
-  background: #f6f8fb;
-  min-height: 100vh;
-  font-family: system-ui, -apple-system, sans-serif;
+/* Razorpay-Inspired Minimalist Admin Dashboard (.adm-*) */
+.adm-wrap {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px 24px;
+  font-family: inherit;
+  color: #192839;
 }
 
-/* =======================
-   CARDS (TOP STATS)
-======================= */
-.adp__cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.adp__card {
-  background: #ffffff;
-  border-radius: 14px;
-  padding: 18px 20px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
-  transition: all 0.2s ease;
-  border: 1px solid #eef1f6;
-}
-
-.adp__card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.08);
-}
-
-.adp__card-title {
-  font-size: 13px;
-  color: #6b7280;
-  margin-bottom: 6px;
-}
-
-.adp__card-value {
-  font-size: 22px;
-  font-weight: 600;
-  color: #111827;
-}
-
-/* =======================
-   ORDERS SECTION
-======================= */
-.adp__orders {
-  background: #ffffff;
-  border-radius: 14px;
-  padding: 20px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
-  border: 1px solid #eef1f6;
-}
-
-.adp__section-title {
-  font-size: 16px;
-  font-weight: 600;
-  margin-bottom: 16px;
-  color: #111827;
-}
-
-/* =======================
-   ORDER LIST
-======================= */
-.adp-orders {
+.adm-topbar {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 20px;
 }
+.adm-title { margin: 0; font-size: 22px; font-weight: 700; color: #072654; }
+.adm-sub { margin: 3px 0 0; font-size: 13px; color: #5b6b7f; }
 
-.adp-orders__item {
+.adm-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: #f9fafb;
-  border: 1px solid #f1f5f9;
-  transition: 0.2s ease;
+  gap: 10px;
+  flex-wrap: wrap;
 }
-
-.adp-orders__item:hover {
-  background: #f3f6fb;
+.adm-cal-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #dce3ec;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  color: #4a5a6e;
 }
-
-/* LEFT */
-.adp-orders__left {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.adm-cal-input {
+  border: none;
+  outline: none;
+  font-size: 12.5px;
+  color: #072654;
+  background: transparent;
 }
-
-.adp-orders__id {
-  font-weight: 600;
-  font-size: 14px;
-  color: #111827;
-}
-
-.adp-orders__customer {
-  font-size: 12px;
-  color: #6b7280;
-}
-
-/* MIDDLE */
-.adp-orders__middle {
-  display: flex;
-  gap: 14px;
+.adm-btn-rzp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: #2b83ea;
+  color: #fff;
   font-size: 13px;
-  color: #374151;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+}
+.adm-btn-rzp:hover { background: #1e6fd0; }
+.adm-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 6px;
+  background: #fff;
+  color: #072654;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid #dce3ec;
+  cursor: pointer;
+}
+.adm-btn-outline:hover { background: #f4f7fb; border-color: #b8c7d9; }
+
+.adm-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 22px;
+}
+@media (max-width: 1024px) {
+  .adm-stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .adm-stats-grid { grid-template-columns: 1fr; }
 }
 
-/* STATUS BADGE */
-.adp-orders__status {
-  padding: 6px 12px;
-  border-radius: 999px;
+.adm-stat-card {
+  background: #fff;
+  border: 1px solid #e4eaf2;
+  border-radius: 10px;
+  padding: 16px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(7, 38, 84, 0.04);
+}
+.adm-stat-title {
+  display: block;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
+  color: #5b6b7f;
+}
+.adm-stat-val {
+  display: block;
+  margin-top: 6px;
+  font-size: 24px;
+  font-weight: 700;
+  color: #072654;
+}
+.adm-icon-pill {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.adm-pill-blue { background: #eef5ff; color: #2b83ea; }
+.adm-pill-green { background: #ecfdf5; color: #15803d; }
+.adm-pill-orange { background: #fff7ed; color: #c2410c; }
+.adm-pill-indigo { background: #eef2ff; color: #4338ca; }
+
+.adm-card {
+  background: #fff;
+  border: 1px solid #e4eaf2;
+  border-radius: 10px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 3px rgba(7, 38, 84, 0.04);
+}
+.adm-sec-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.adm-sec-title { margin: 0; font-size: 16px; font-weight: 700; color: #072654; }
+
+.adm-table-wrap { overflow-x: auto; }
+.adm-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.adm-table th,
+.adm-table td {
+  padding: 11px 12px;
+  text-align: left;
+  border-bottom: 1px solid #eef2f7;
+}
+.adm-table th {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #5b6b7f;
+  background: #f7f9fc;
+}
+.adm-table tbody tr:hover { background: #f9fbfe; }
+
+.adm-badge {
+  display: inline-flex;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
   text-transform: capitalize;
 }
+.adm-badge-active { background: #ecfdf5; color: #15803d; }
+.adm-badge-inactive { background: #fef2f2; color: #b91c1c; }
 
-/* Status Colors */
-.adp-orders__status.pending {
-  background: #fff7ed;
-  color: #ea580c;
-}
-
-.adp-orders__status.dispatched {
-  background: #eff6ff;
-  color: #2563eb;
-}
-
-.adp-orders__status.delivered {
-  background: #ecfdf5;
-  color: #059669;
-}
-
-/* =======================
-   RESPONSIVE
-======================= */
-@media (max-width: 768px) {
-  .adp-orders__item {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .adp-orders__middle {
-    gap: 10px;
-  }
-}
-
-/* TABLE WRAPPER */
-.adp-table-wrapper {
-  overflow-x: auto;
-}
-
-/* TABLE */
-.adp-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-
-/* HEAD */
-.adp-table thead {
-  background: #f9fafb;
-}
-
-.adp-table th {
-  text-align: left;
-  padding: 12px 14px;
+.adm-action-btn {
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid #dce3ec;
+  background: #fff;
+  color: #2b83ea;
   font-size: 12px;
   font-weight: 600;
-  color: #6b7280;
-  text-transform: uppercase;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-/* BODY */
-.adp-table td {
-  padding: 14px;
-  border-bottom: 1px solid #f1f5f9;
-  color: #111827;
-}
-
-/* ROW HOVER */
-.adp-table tbody tr:hover {
-  background: #f8fafc;
-}
-
-/* ORDER ID */
-.adp-id {
-  font-weight: 600;
-}
-
-/* STATUS BADGE */
-.adp-status {
-  padding: 5px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-/* STATUS COLORS */
-.adp-status.pending {
-  background: #fff7ed;
-  color: #ea580c;
-}
-
-.adp-status.dispatched {
-  background: #eff6ff;
-  color: #2563eb;
-}
-
-.adp-status.delivered {
-  background: #ecfdf5;
-  color: #059669;
-}
-
-/* VIEW BUTTON */
-.adp-view-btn {
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: none;
-  background: #111827;
-  color: #fff;
-  font-size: 12px;
   cursor: pointer;
-  transition: 0.2s ease;
 }
-
-.adp-view-btn:hover {
-  background: #1f2937;
-}
-
-/* MOBILE */
-@media (max-width: 768px) {
-  .adp-table th,
-  .adp-table td {
-    padding: 10px;
-    font-size: 12px;
-  }
-}
-
-.links{
-  display: flex;
-  gap:10px;
-  justify-content: space-between;
-  position: relative;
-}
-
-.adp-view-all-link{
-  margin: 3px 0px;
-}
-
-.adp-view-all-link {
-  font-size: 13px;
-  font-weight: 500;
-  color: #400e55;
-  cursor: pointer;
-  transition: 0.2s ease;
-}
-
-/* hover effect */
-.adp-view-all-link:hover {
-
-  color: #3c0741;
-  text-decoration: none;
-}
-
-/* optional subtle animation */
-.adp-view-all-link:hover {
-  letter-spacing: 0.2px;
-}
-
-/* =======================
-   DARK THEME
-======================= */
-
-.dark .adp {
-  background: #0f172a;
-}
-
-.dark .adp__card,
-.dark .adp__orders {
-  background: #1e293b;
-  border-color: #334155;
-  box-shadow: none;
-}
-
-.dark .adp__card-title {
-  color: #94a3b8;
-}
-
-.dark .adp__card-value,
-.dark .adp__section-title,
-.dark .adp-id,
-.dark .adp-table td {
-  color: #f1f5f9;
-}
-
-.dark .adp-table thead {
-  background: #0f172a;
-}
-
-.dark .adp-table th {
-  color: #94a3b8;
-  border-bottom: 1px solid #334155;
-}
-
-.dark .adp-table td {
-  border-bottom: 1px solid #334155;
-}
-
-.dark .adp-table tbody tr:hover {
-  background: #273449;
-}
-
-.dark .adp-view-btn {
-  background: #4f46e5;
-}
-
-.dark .adp-view-btn:hover {
-  background: #4338ca;
-}
-
-.dark .adp-view-all-link {
-  color: #a78bfa;
-}
-
-.dark .adp-view-all-link:hover {
-  color: #c4b5fd;
-}
-
-/* Active / Inactive status */
-
-.adp-status.active {
-  background: #ecfdf5;
-  color: #059669;
-}
-
-.adp-status.inactive {
-  background: #fef2f2;
-  color: #dc2626;
-}
-
-.dark .adp-status.active {
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
-}
-
-.dark .adp-status.inactive {
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
-}
+.adm-action-btn:hover { background: #eef5ff; border-color: #2b83ea; }

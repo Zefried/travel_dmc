@@ -4,6 +4,7 @@ import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../Context/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";
 import Axios from "../api/axios";
+import { getPageTitle } from "../config/navigation";
 
 type NavbarProps = {
   setSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -28,18 +29,7 @@ export const Navbar = ({
   const navigate = useNavigate();
   const location = useLocation();
 
-  const pageTitles: Record<string, string> = {
-    "/dashboard": "Dashboard",
-    "/dashboard/locations": "Location",
-    "/dashboard/department": "Home",
-    "/dashboard/add-agent": "Add Agent",
-    "/dashboard/agent-profile": "Agent Profile",
-    "/dashboard/total-agents": "All Agents",
-    "/dashboard/total-workers": "All Workers",
-    "/dashboard/total-transactions": "All Transactions",
-  };
-
-  const pageTitle = pageTitles[location.pathname] || "Dashboard";
+  const pageTitle = getPageTitle(location.pathname);
 
   // Notifications State
   const [notifications, setNotifications] = useState<any[]>([]);

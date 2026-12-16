@@ -243,7 +243,7 @@ const AddTeam = () => {
                             Sub Admin
                         </option>
 
-                        <option value="agents">
+                        <option value="agent">
                             Agent
                         </option>
 
