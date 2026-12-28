@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Plus, RotateCcw, Save, Trash2, Building2, Clock, Edit3 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import api from "../../../api/axios";
+import { AuthContext } from "../../../Context/AuthContext";
 import type { CityCatalog, ProposalDraft, PublicCityOption, ScheduledActivity } from "./proposalTypes";
 import { addDays, calculateProposalPricing, formatAmPm, formatDisplayDate, generateDayPlan } from "./proposalUtils";
 import { AddActivityModal, ChangeDayModal, ChangeHotelModal, ChangeRoomModal } from "./ProposalModals";
@@ -26,6 +27,8 @@ const createInitialDraft = (): ProposalDraft => ({
 
 const CreateProposalPage = () => {
   const navigate = useNavigate();
+  const auth = useContext(AuthContext);
+  const isAdmin = auth?.user?.role === "admin";
   const [cities, setCities] = useState<PublicCityOption[]>([]);
   const [cityToAdd, setCityToAdd] = useState<string>("");
   const [catalogs, setCatalogs] = useState<Record<number, CityCatalog>>({});
@@ -273,7 +276,28 @@ const CreateProposalPage = () => {
                   <span style={{ fontWeight: 700, color: "#0f172a" }}>₹{stayCost.toLocaleString()}</span>
                 </div>
                 {!hotel ? (
-                  <div className="prop-empty">No active hotels found in {stop.cityName}.</div>
+                  <div className="prop-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+                    <span>
+                      {(catalogs[stop.cityId]?.hotels?.length ?? 0) > 0
+                        ? `No hotel selected for ${stop.cityName}.`
+                        : `No active hotels found in ${stop.cityName}.`}
+                    </span>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
+                      {(catalogs[stop.cityId]?.hotels?.length ?? 0) > 0 && (
+                        <button type="button" className="prop-btn-primary" onClick={() => setHotelModalUid(stop.uid)}>
+                          <Plus size={14} /> Select Hotel
+                        </button>
+                      )}
+                      {isAdmin && (
+                        <Link to="/dashboard/inventory/add" className="prop-btn-secondary">
+                          <Plus size={14} /> Add Hotel in Inventory
+                        </Link>
+                      )}
+                      <button type="button" className="prop-btn-secondary" onClick={() => loadCatalogForCity(stop.cityId, stop.uid)}>
+                        Retry Loading
+                      </button>
+                    </div>
+                  </div>
                 ) : (
                   <div className="prop-stay-row">
                     {imgUrl ? <img src={imgUrl} alt={hotel.name} className="prop-stay-img" /> : <div className="prop-stay-img" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}><Building2 size={28} color="#94a3b8" /></div>}

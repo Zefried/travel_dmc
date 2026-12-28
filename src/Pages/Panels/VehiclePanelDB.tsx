@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Bell, CalendarDays, CarFront, CheckCircle2, Clock3, RefreshCw } from "lucide-react";
+import { Bell, CalendarDays, CarFront, CheckCircle2, Clock3, RefreshCw } from "lucide-react";
 import api from "../../api/axios";
 import { AuthContext } from "../../Context/AuthContext";
 import "./Styles/VehiclePanelDB.css";
@@ -34,7 +34,7 @@ interface BusySched {
 const VehiclePanelDB = () => {
   const auth = useContext(AuthContext);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<"All" | "active" | "inactive">("All");
+  const [filter, setFilter] = useState<"all" | "active" | "inactive">("all");
   const [stats, setStats] = useState({ total_vehicles: 0, active_vehicles: 0, inactive_vehicles: 0, pending_requests: 0 });
   const [vehicles, setVehicles] = useState<VehicleRow[]>([]);
   const [pendingRequests, setPendingRequests] = useState<PendingReq[]>([]);
@@ -62,142 +62,186 @@ const VehiclePanelDB = () => {
   }, []);
 
   const visibleVehicles = vehicles.filter((v) => {
-    if (filter === "All") return true;
+    if (filter === "all") return true;
     return (v.status || "active").toLowerCase() === filter;
   });
 
   const statCards = [
-    { label: "Total vehicles", value: stats.total_vehicles, detail: "Across your fleet", icon: CarFront, tone: "blue" },
-    { label: "Active", value: stats.active_vehicles, detail: "Ready for assignments", icon: CheckCircle2, tone: "green" },
-    { label: "Inactive", value: stats.inactive_vehicles, detail: "Needs attention", icon: Clock3, tone: "amber" },
-    { label: "Pending requests", value: stats.pending_requests, detail: "Waiting for response", icon: Bell, tone: "orange" },
+    { title: "Total Vehicles", value: stats.total_vehicles, icon: CarFront, pill: "vdb-pill-blue" },
+    { title: "Active Fleet", value: stats.active_vehicles, icon: CheckCircle2, pill: "vdb-pill-green" },
+    { title: "Inactive", value: stats.inactive_vehicles, icon: Clock3, pill: "vdb-pill-indigo" },
+    { title: "Pending Requests", value: stats.pending_requests, icon: Bell, pill: "vdb-pill-orange" },
   ];
 
   return (
-    <div className="vdb">
-      <div className="vdb__shell">
-        <header className="vdb__hero">
-          <div className="vdb__hero-main">
-            <span className="vdb__pill">Fleet Operations</span>
-            <h1 className="vdb__title">Welcome back, {auth?.user?.name || "Partner"}</h1>
-            <p className="vdb__subtitle">Live overview of your fleet, booking requests, and busy schedules.</p>
-          </div>
-          <div className="vdb__hero-actions">
-            <button type="button" className="vdb__btn vdb__btn--outline" onClick={load}>
-              <RefreshCw size={15} /> Refresh
-            </button>
-            <Link to="/dashboard/booking-requests" className="vdb__btn vdb__btn--primary">
-              Requests <ArrowRight size={15} />
-            </Link>
-          </div>
-        </header>
+    <div className="vdb-wrap">
+      <div className="vdb-topbar">
+        <div>
+          <h1 className="vdb-title">Vehicle Overview</h1>
+          <p className="vdb-sub">Welcome back, {auth?.user?.name || "Partner"} — fleet status, requests &amp; schedules</p>
+        </div>
+        <div className="vdb-toolbar">
+          <button type="button" className="vdb-btn-outline" onClick={load}>
+            <RefreshCw size={14} /> Refresh
+          </button>
+          <Link to="/dashboard/mark-busy" className="vdb-btn-outline">
+            <CalendarDays size={14} /> Mark Busy
+          </Link>
+          <Link to="/dashboard/view-busy" className="vdb-btn-outline">
+            <Clock3 size={14} /> View Busy
+          </Link>
+          <Link to="/dashboard/booking-requests" className="vdb-btn-rzp">
+            Booking Requests
+          </Link>
+        </div>
+      </div>
 
-        <section className="vdb__stats">
-          {statCards.map((item) => {
-            const Icon = item.icon;
-            return (
-              <article key={item.label} className={`vdb__stat vdb__stat--${item.tone}`}>
-                <div className="vdb__stat-top">
-                  <span className="vdb__stat-label">{item.label}</span>
-                  <span className={`vdb__stat-icon vdb__stat-icon--${item.tone}`}><Icon size={17} /></span>
-                </div>
-                <strong className="vdb__stat-value">{loading ? "—" : item.value}</strong>
-                <span className="vdb__stat-detail">{item.detail}</span>
-              </article>
-            );
-          })}
-        </section>
-
-        <section className="vdb__main-grid">
-          <article className="vdb__card">
-            <div className="vdb__section-header">
+      <div className="vdb-stats-grid">
+        {statCards.map((item) => {
+          const Icon = item.icon;
+          return (
+            <div className="vdb-stat-card" key={item.title}>
               <div>
-                <p className="vdb__eyebrow">Today &amp; Upcoming</p>
-                <h2 className="vdb__section-title">Busy Schedules <span>{schedules.length}</span></h2>
+                <span className="vdb-stat-title">{item.title}</span>
+                <span className="vdb-stat-val">{loading ? "—" : item.value}</span>
               </div>
-              <Link to="/dashboard/view-busy" className="vdb__link-btn">View All</Link>
+              <div className={`vdb-icon-pill ${item.pill}`}>
+                <Icon size={18} />
+              </div>
             </div>
-            {schedules.length === 0 ? (
-              <div className="vdb__empty"><p className="vdb__empty-title">No upcoming busy schedules</p></div>
-            ) : (
-              <div className="vdb__timeline">
-                {schedules.map((s) => (
-                  <div key={s.id} className="vdb__timeline-item">
-                    <div className="vdb__time-chip">{s.start_date.slice(0, 10)} → {s.end_date.slice(0, 10)}</div>
-                    <div className="vdb__timeline-content">
-                      <strong>{s.vehicle?.name || "Vehicle"}</strong>
-                      <span>{s.reason} • {s.vehicle?.registration_no}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </article>
+          );
+        })}
+      </div>
 
-          <article className="vdb__card">
-            <div className="vdb__section-header">
-              <div>
-                <p className="vdb__eyebrow">Pending Approvals</p>
-                <h2 className="vdb__section-title">Booking Requests <span>{pendingRequests.length}</span></h2>
-              </div>
-              <Link to="/dashboard/booking-requests" className="vdb__link-btn">Manage</Link>
-            </div>
-            {pendingRequests.length === 0 ? (
-              <div className="vdb__empty"><p className="vdb__empty-title">No pending requests</p></div>
-            ) : (
-              <div className="vdb__requests">
-                {pendingRequests.map((r) => (
-                  <div key={r.id} className="vdb__request-row">
-                    <div>
-                      <strong>{r.vehicle?.name || "Vehicle"}</strong>
-                      <span>{r.start_date.slice(0, 10)} → {r.end_date.slice(0, 10)} • {r.passenger_count} Pax</span>
-                      <small>Requested by {r.main_admin?.name || "Admin"}</small>
-                    </div>
-                    <Link to="/dashboard/booking-requests" className="vdb__link-btn">Review</Link>
-                  </div>
-                ))}
-              </div>
-            )}
-          </article>
-        </section>
-
-        <article className="vdb__card">
-          <div className="vdb__section-header">
-            <div>
-              <p className="vdb__eyebrow">Fleet</p>
-              <h2 className="vdb__section-title">Your Vehicles <span>{visibleVehicles.length}</span></h2>
-            </div>
-            <div style={{ display: "flex", gap: 6 }}>
-              {(["All", "active", "inactive"] as const).map((f) => (
-                <button key={f} type="button" className={`vdb__filter ${filter === f ? "is-active" : ""}`} onClick={() => setFilter(f)}>
-                  {f}
-                </button>
-              ))}
-            </div>
+      <div className="vdb-grid-2">
+        <div className="vdb-card">
+          <div className="vdb-sec-head">
+            <h2 className="vdb-sec-title">Pending Requests ({pendingRequests.length})</h2>
+            <Link to="/dashboard/booking-requests" className="vdb-action-link">Manage →</Link>
           </div>
-          {visibleVehicles.length === 0 ? (
-            <div className="vdb__empty"><p className="vdb__empty-title">No vehicles found</p></div>
+          {loading ? (
+            <div className="vdb-empty">Loading...</div>
+          ) : pendingRequests.length === 0 ? (
+            <div className="vdb-empty">No pending booking requests.</div>
           ) : (
-            <div className="vdb__fleet">
-              {visibleVehicles.map((v) => (
-                <div key={v.id} className="vdb__fleet-row">
-                  <div>
-                    <strong>{v.name || "Vehicle"}</strong>
-                    <span>{v.registration_no || "—"} • {v.seating_capacity ?? "—"} seats • {v.type || "—"}</span>
-                  </div>
-                  <span className={`vdb__status vdb__status--${(v.status || "active").toLowerCase() === "active" ? "green" : "amber"}`}>
-                    {v.status || "active"}
-                  </span>
-                </div>
-              ))}
+            <div className="vdb-table-wrap">
+              <table className="vdb-table">
+                <thead>
+                  <tr>
+                    <th>Vehicle</th>
+                    <th>Dates</th>
+                    <th>Pax</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pendingRequests.map((r) => (
+                    <tr key={r.id}>
+                      <td>
+                        <strong>{r.vehicle?.name || "Vehicle"}</strong>
+                        <div style={{ fontSize: 11.5, color: "#5b6b7f" }}>{r.vehicle?.registration_no || "—"}</div>
+                      </td>
+                      <td>{r.start_date.slice(0, 10)} → {r.end_date.slice(0, 10)}</td>
+                      <td>{r.passenger_count}</td>
+                      <td><Link to="/dashboard/booking-requests" className="vdb-action-link">Review</Link></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
-        </article>
+        </div>
 
-        <section className="vdb__quick-links" style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <Link to="/dashboard/mark-busy" className="vdb__btn vdb__btn--outline"><CalendarDays size={15} /> Mark Busy</Link>
-          <Link to="/dashboard/view-busy" className="vdb__btn vdb__btn--outline"><Clock3 size={15} /> View Busy</Link>
-        </section>
+        <div className="vdb-card">
+          <div className="vdb-sec-head">
+            <h2 className="vdb-sec-title">Upcoming Busy Schedules ({schedules.length})</h2>
+            <Link to="/dashboard/view-busy" className="vdb-action-link">View All →</Link>
+          </div>
+          {loading ? (
+            <div className="vdb-empty">Loading...</div>
+          ) : schedules.length === 0 ? (
+            <div className="vdb-empty">No upcoming busy schedules.</div>
+          ) : (
+            <div className="vdb-table-wrap">
+              <table className="vdb-table">
+                <thead>
+                  <tr>
+                    <th>Vehicle</th>
+                    <th>Dates</th>
+                    <th>Reason</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {schedules.map((s) => (
+                    <tr key={s.id}>
+                      <td>
+                        <strong>{s.vehicle?.name || "Vehicle"}</strong>
+                        <div style={{ fontSize: 11.5, color: "#5b6b7f" }}>{s.vehicle?.registration_no || "—"}</div>
+                      </td>
+                      <td>{s.start_date.slice(0, 10)} → {s.end_date.slice(0, 10)}</td>
+                      <td><span className="vdb-badge vdb-badge-inactive">{s.reason}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="vdb-card">
+        <div className="vdb-sec-head">
+          <h2 className="vdb-sec-title">Your Fleet ({visibleVehicles.length})</h2>
+          <div className="vdb-filter-row">
+            {(["all", "active", "inactive"] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                className={`vdb-filter-btn ${filter === f ? "is-active" : ""}`}
+                onClick={() => setFilter(f)}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        </div>
+        {loading ? (
+          <div className="vdb-empty">Loading...</div>
+        ) : visibleVehicles.length === 0 ? (
+          <div className="vdb-empty">No vehicles found.</div>
+        ) : (
+          <div className="vdb-table-wrap">
+            <table className="vdb-table">
+              <thead>
+                <tr>
+                  <th>Vehicle</th>
+                  <th>Registration No</th>
+                  <th>Type</th>
+                  <th>Seats</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleVehicles.map((v) => {
+                  const active = (v.status || "active").toLowerCase() === "active";
+                  return (
+                    <tr key={v.id}>
+                      <td><strong>{v.name || "Vehicle"}</strong></td>
+                      <td>{v.registration_no || "—"}</td>
+                      <td>{v.type || "—"}</td>
+                      <td>{v.seating_capacity ?? "—"}</td>
+                      <td>
+                        <span className={`vdb-badge ${active ? "vdb-badge-active" : "vdb-badge-inactive"}`}>
+                          {v.status || "active"}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

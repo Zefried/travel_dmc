@@ -91,6 +91,49 @@ export function downloadProposalPdf(proposal: PdfProposalInput): void {
   doc.save(`${proposal.reference_code}_Proposal.pdf`);
 }
 
+function formatINR(num: number): string {
+  return num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function numberToIndianWords(amount: number): string {
+  const n = Math.round(Math.max(0, amount));
+  if (n === 0) return "Zero Only";
+
+  const ones = [
+    "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
+    "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
+    "Seventeen", "Eighteen", "Nineteen",
+  ];
+  const tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+  const twoDigits = (x: number): string =>
+    x < 20 ? ones[x] : `${tens[Math.floor(x / 10)]}${x % 10 ? " " + ones[x % 10] : ""}`;
+
+  const threeDigits = (x: number): string => {
+    const h = Math.floor(x / 100);
+    const r = x % 100;
+    return `${h ? ones[h] + " Hundred" + (r ? " " : "") : ""}${r ? twoDigits(r) : ""}`;
+  };
+
+  let rem = n;
+  const parts: string[] = [];
+  const crore = Math.floor(rem / 10000000);
+  rem %= 10000000;
+  if (crore) parts.push(`${threeDigits(crore)} Crore`);
+
+  const lakh = Math.floor(rem / 100000);
+  rem %= 100000;
+  if (lakh) parts.push(`${twoDigits(lakh)} Lakh${lakh > 1 ? "s" : ""}`);
+
+  const thousand = Math.floor(rem / 1000);
+  rem %= 1000;
+  if (thousand) parts.push(`${twoDigits(thousand)} Thousand`);
+
+  if (rem) parts.push(threeDigits(rem));
+
+  return `${parts.join(" ")} Only`;
+}
+
 export function downloadBookingBillPdf(params: {
   bookingReference: string;
   proposalReference: string;
@@ -104,33 +147,242 @@ export function downloadBookingBillPdf(params: {
   travelers: { title: string; first_name: string; last_name: string }[];
   contact: { email: string; phone: string; city: string };
 }): void {
-  const doc = new jsPDF();
-  doc.setFontSize(18);
-  doc.text("Asian Holidays — Booking Receipt", 14, 18);
-  doc.setFontSize(11);
-  doc.setTextColor(80);
-  doc.text(`Booking Ref: ${params.bookingReference}  |  Proposal: ${params.proposalReference}`, 14, 26);
-  doc.text(`Trip: ${params.title}  |  Status: ${params.status.toUpperCase()}`, 14, 32);
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const pageW = doc.internal.pageSize.getWidth(); // 210
+  const left = 12;
+  const right = pageW - 12;
+  const contentW = right - left; // 186
+
+  const now = new Date();
+  const dated = `${String(now.getDate()).padStart(2, "0")}-${String(now.getMonth() + 1).padStart(2, "0")}-${now.getFullYear()}`;
+  const isGross = params.paymentMode.toLowerCase() === "gross";
+  const subtotal = isGross ? params.netAmount + params.markupAmount : params.netAmount;
+  const gstAmount = 0;
+  const netTotal = subtotal + gstAmount;
+  const paxCount = Math.max(1, params.travelers.length);
+  const perPaxNet = params.netAmount / paxCount;
+
+  const leadTraveler = params.travelers[0]
+    ? `${params.travelers[0].title} ${params.travelers[0].first_name} ${params.travelers[0].last_name}`.trim()
+    : "Valued Guest";
+
+  // Top Header
+  doc.setTextColor(15, 23, 42);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(14);
+  doc.text("Asian", left, 18);
+  doc.setFontSize(6.5);
+  doc.setFont("helvetica", "normal");
+  doc.text("HOLIDAYS & EXPEDITIONS", left, 21.5);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.text("TAX INVOICE", pageW / 2, 19, { align: "center" });
+
+  // Outer header grid
+  const y0 = 26;
+  const col1W = 68;
+  const col2W = 54;
+  const col3W = contentW - col1W - col2W; // 64
+  const x2 = left + col1W;
+  const x3 = x2 + col2W;
+
+  doc.setDrawColor(0, 0, 0);
+  doc.setLineWidth(0.35);
+
+  // Row 1: Company / Invoice No / Dated (18mm height)
+  const r1H = 18;
+  doc.rect(left, y0, col1W, r1H);
+  doc.rect(x2, y0, col2W, 9);
+  doc.rect(x3, y0, col3W, 9);
+  doc.rect(x2, y0 + 9, col2W, 9);
+  doc.rect(x3, y0 + 9, col3W, 9);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.5);
+  doc.text("M/S. ASIAN HOLIDAYS & EXPEDITIONS", left + 2, y0 + 4.5);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.5);
+  doc.text("CHRISTIAN BASTI, GS ROAD,", left + 2, y0 + 9);
+  doc.text("GUWAHATI-5. Ph-9678010653", left + 2, y0 + 13.5);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.8);
+  doc.text(`Invoice No. - ${params.bookingReference}`, x2 + 2, y0 + 5.5);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7);
+  doc.text("Dated", x3 + col3W / 2, y0 + 3.5, { align: "center" });
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8);
+  doc.text(dated, x3 + col3W / 2, y0 + 7.5, { align: "center" });
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.8);
+  doc.text("HSN code - 998596", x2 + 2, y0 + 14.5);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7);
+  doc.text("Mode/Terms of Payment", x3 + 2, y0 + 12.2);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.8);
+  doc.text(`Razorpay / Pay ${params.paymentMode.toUpperCase()}`, x3 + 2, y0 + 16.5);
+
+  // Row 2: Purchaser / GST & PAN / Other Reference(s) (20mm height)
+  const y1 = y0 + r1H;
+  const r2H = 20;
+  doc.rect(left, y1, col1W, r2H);
+  doc.rect(x2, y1, col2W, 10);
+  doc.rect(x3, y1, col3W, 10);
+  doc.rect(x2, y1 + 10, col2W, 10);
+  doc.rect(x3, y1 + 10, col3W, 10);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.2);
+  doc.text("Purchaser", left + 2, y1 + 4);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.2);
+  doc.text(leadTraveler, left + 2, y1 + 8.5);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.5);
+  doc.text(params.contact.city || "—", left + 2, y1 + 13);
+  doc.text(`${params.contact.phone || ""} ${params.contact.email ? "| " + params.contact.email : ""}`.trim(), left + 2, y1 + 17);
+
+  doc.setFontSize(7.2);
+  doc.text("Buyers GST No", x2 + 2, y1 + 4);
+  doc.text("Buyer's PAN No.", x2 + 2, y1 + 14);
+
+  doc.text("Other Reference(s)", x3 + 2, y1 + 4);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.8);
+  doc.text(params.title, x3 + 2, y1 + 8.2);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.2);
+  doc.text(`Proposal: ${params.proposalReference}`, x3 + 2, y1 + 16);
+
+  // Items Table
+  const tableRows: (string | number)[][] = [
+    [`1`, `Towards Tour package - ${params.title}`, formatINR(perPaxNet), paxCount, formatINR(params.netAmount)],
+    ["", "Accommodation", "", "", ""],
+    ["", "Sightseeing and Transfers", "", "", ""],
+    ["", `Travelers: ${params.travelers.map((t) => `${t.title} ${t.first_name} ${t.last_name}`).join(", ")}`, "", "", ""],
+  ];
+
+  if (isGross && params.markupAmount > 0) {
+    tableRows.push(["2", "Partner Margin / Markup", formatINR(params.markupAmount), 1, formatINR(params.markupAmount)]);
+  }
+
+  // Spacer rows to mirror the clean full-page invoice table
+  const spacerCount = Math.max(4, 11 - tableRows.length);
+  for (let i = 0; i < spacerCount; i++) {
+    tableRows.push(["", "", "", "", ""]);
+  }
+
+  // Totals rows
+  tableRows.push(["", "", "", "", formatINR(subtotal)]);
+  tableRows.push(["", "GST 5%", "", "", formatINR(gstAmount)]);
+  tableRows.push(["", "Net Total", "", "", formatINR(netTotal)]);
+  tableRows.push(["", "Paid in Advance", "", "", params.paidAmount > 0 ? formatINR(params.paidAmount) : "-"]);
+  tableRows.push(["", "Net Total Balance", "", "", formatINR(params.remainingAmount)]);
 
   autoTable(doc, {
-    startY: 40,
-    head: [["Description", "Amount (INR)"]],
-    body: [
-      ["Payment Mode", `Pay ${params.paymentMode.toUpperCase()}`],
-      ["Net Price", `INR ${params.netAmount.toLocaleString()}`],
-      ["Partner Markup", `INR ${params.markupAmount.toLocaleString()}`],
-      ["Paid Now", `INR ${params.paidAmount.toLocaleString()}`],
-      ["Remaining Balance (Follow-up)", `INR ${params.remainingAmount.toLocaleString()}`],
-    ],
-    styles: { fontSize: 10 },
-    headStyles: { fillColor: [15, 23, 42] },
+    startY: y1 + r2H + 4,
+    margin: { left, right: 12 },
+    head: [["Sl/ No", "Description of Services", "Rate", "QNTY", "Amount"]],
+    body: tableRows,
+    theme: "grid",
+    styles: {
+      fontSize: 8,
+      cellPadding: 2.2,
+      lineColor: [0, 0, 0],
+      lineWidth: 0.25,
+      textColor: [0, 0, 0],
+    },
+    headStyles: {
+      fillColor: [255, 255, 255],
+      textColor: [0, 0, 0],
+      fontStyle: "bold",
+      halign: "center",
+      lineColor: [0, 0, 0],
+      lineWidth: 0.35,
+    },
+    columnStyles: {
+      0: { cellWidth: 14, halign: "center" },
+      1: { cellWidth: 96 },
+      2: { cellWidth: 26, halign: "right" },
+      3: { cellWidth: 18, halign: "center" },
+      4: { cellWidth: 32, halign: "right" },
+    },
+    didParseCell: (data) => {
+      if (data.section === "body" && data.row.index >= tableRows.length - 5) {
+        if (data.column.index === 1) {
+          data.cell.styles.halign = "right";
+          data.cell.styles.fontStyle = "bold";
+        }
+        if (data.row.index === tableRows.length - 1 || data.row.index === tableRows.length - 3) {
+          data.cell.styles.fontStyle = "bold";
+        }
+      }
+      if (data.section === "body" && data.row.index === 0 && data.column.index === 1) {
+        data.cell.styles.fontStyle = "bold";
+      }
+    },
   });
 
-  const y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 85) + 10;
-  doc.setFontSize(10);
-  doc.setTextColor(15, 23, 42);
-  doc.text(`Travelers: ${params.travelers.map((t) => `${t.title} ${t.first_name} ${t.last_name}`).join(", ")}`, 14, y);
-  doc.text(`Contact: ${params.contact.email} | ${params.contact.phone} | ${params.contact.city}`, 14, y + 6);
+  // Footer Grid
+  const fy = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 190) + 2;
+  const fLeftW = col1W; // 68
+  const fRightW = contentW - fLeftW; // 118
 
-  doc.save(`${params.bookingReference}_Bill.pdf`);
+  // Left: Words + Company GST/PAN + Bank details
+  doc.rect(left, fy, fLeftW, 8);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7);
+  doc.text("Amount Chargeable (in words)", left + 2, fy + 3);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7);
+  const words = doc.splitTextToSize(numberToIndianWords(netTotal), fLeftW - 4);
+  doc.text(words, left + 2, fy + 6.5);
+
+  doc.rect(left, fy + 8, fLeftW, 6);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.2);
+  doc.text("Company's GST No:", left + 2, fy + 12);
+  doc.setFont("helvetica", "bold");
+  doc.text("18ABMFA2468B1ZJ", left + 30, fy + 12);
+
+  doc.rect(left, fy + 14, fLeftW, 6);
+  doc.setFont("helvetica", "normal");
+  doc.text("Company's PAN No.", left + 2, fy + 18);
+  doc.setFont("helvetica", "bold");
+  doc.text("ABMFA2468B", left + 30, fy + 18);
+
+  doc.rect(left, fy + 20, fLeftW, 20);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.2);
+  const bankLines = doc.splitTextToSize(
+    "Bank details:- ASIAN HOLIDAY & EXPEDITION . Account no - 245505000165, ICICI BANK , IFSC - ICIC0002455. Branch Christian Basty. GS Road, Guwahati.",
+    fLeftW - 4
+  );
+  doc.text(bankLines, left + 2, fy + 24.5);
+
+  // Right: Signatory Box
+  doc.rect(left + fLeftW, fy, fRightW, 40);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.8);
+  doc.text("for M/S. ASIAN HOLIDAYS & EXPEDITIONS", right - 2, fy + 5, { align: "right" });
+
+  // Stamp circle outline placeholder
+  doc.setDrawColor(90, 90, 90);
+  doc.setLineWidth(0.3);
+  doc.circle(left + fLeftW + 30, fy + 22, 10);
+  doc.setFontSize(5.5);
+  doc.setTextColor(70, 70, 70);
+  doc.text("ASIAN HOLIDAYS", left + fLeftW + 30, fy + 21, { align: "center" });
+  doc.text("GUWAHATI", left + fLeftW + 30, fy + 24, { align: "center" });
+
+  doc.setTextColor(0, 0, 0);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.2);
+  doc.text("Authorised Signatory", right - 12, fy + 34, { align: "right" });
+
+  doc.save(`${params.bookingReference}_Tax_Invoice.pdf`);
 }
