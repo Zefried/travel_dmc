@@ -1,0 +1,11 @@
+RewriteEngine On
+RewriteBase /
+
+# Never rewrite backend Laravel requests or real static files/folders
+RewriteCond %{REQUEST_URI} ^/backend(/|$) [OR]
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# React SPA fallback
+RewriteRule ^ index.html [L]
