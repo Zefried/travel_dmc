@@ -2,6 +2,39 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { ProposalDraft } from "./proposalTypes";
 import { addDays, formatAmPm, formatDisplayDate } from "./proposalUtils";
+import asianLogo from "../../../assets/invoice/asian-logo.png";
+import asianStamp from "../../../assets/invoice/asian-stamp.jpg";
+import asianSignature from "../../../assets/invoice/asian-signature.jpg";
+
+export const SERVICE_SAC_CODES = {
+  car: "9966",
+  room: "996311",
+  tour_package: "998555",
+  full_service: "998596",
+} as const;
+
+export function getSacCodeForProposal(opts: {
+  hasHotels?: boolean;
+  hasActivities?: boolean;
+  hasTransfers?: boolean;
+}): string {
+  const { hasHotels, hasActivities, hasTransfers } = opts;
+  if (hasHotels && hasActivities && hasTransfers) return SERVICE_SAC_CODES.full_service;
+  if (hasHotels && (hasActivities || hasTransfers)) return SERVICE_SAC_CODES.tour_package;
+  if (hasHotels) return SERVICE_SAC_CODES.room;
+  if (hasTransfers) return SERVICE_SAC_CODES.car;
+  return SERVICE_SAC_CODES.full_service;
+}
+
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
 
 export interface PdfProposalInput {
   reference_code: string;
@@ -141,7 +174,7 @@ export function getGstRateByStars(stops?: { starRating?: number | string | null 
   return maxStars > 3 ? 18 : 5;
 }
 
-export function downloadBookingBillPdf(params: {
+export async function downloadBookingBillPdf(params: {
   bookingReference: string;
   proposalReference: string;
   title: string;
@@ -152,9 +185,15 @@ export function downloadBookingBillPdf(params: {
   remainingAmount: number;
   status: string;
   maxStarRating?: number;
+  hsnCode?: string;
   travelers: { title: string; first_name: string; last_name: string }[];
   contact: { email: string; phone: string; city: string };
-}): void {
+}): Promise<void> {
+  const [logoImg, stampImg, sigImg] = await Promise.all([
+    loadImage(asianLogo),
+    loadImage(asianStamp),
+    loadImage(asianSignature),
+  ]);
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth(); // 210
   const left = 12;
@@ -169,6 +208,7 @@ export function downloadBookingBillPdf(params: {
   const gstAmount = Math.round(((subtotal * gstRate) / 100) * 100) / 100;
   const netTotal = Math.round((subtotal + gstAmount) * 100) / 100;
   const balanceDue = Math.max(0, Math.round((netTotal - params.paidAmount) * 100) / 100);
+  const hsnCode = params.hsnCode || SERVICE_SAC_CODES.full_service;
   const paxCount = Math.max(1, params.travelers.length);
   const perPaxNet = params.netAmount / paxCount;
 
@@ -178,12 +218,25 @@ export function downloadBookingBillPdf(params: {
 
   // Top Header
   doc.setTextColor(15, 23, 42);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  doc.text("Asian", left, 18);
-  doc.setFontSize(6.5);
-  doc.setFont("helvetica", "normal");
-  doc.text("HOLIDAYS & EXPEDITIONS", left, 21.5);
+  if (logoImg) {
+    try {
+      doc.addImage(logoImg, "PNG", left, 10, 28, 13.5);
+    } catch {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.text("Asian", left, 18);
+      doc.setFontSize(6.5);
+      doc.setFont("helvetica", "normal");
+      doc.text("HOLIDAYS & EXPEDITIONS", left, 21.5);
+    }
+  } else {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(14);
+    doc.text("Asian", left, 18);
+    doc.setFontSize(6.5);
+    doc.setFont("helvetica", "normal");
+    doc.text("HOLIDAYS & EXPEDITIONS", left, 21.5);
+  }
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
@@ -228,7 +281,7 @@ export function downloadBookingBillPdf(params: {
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.8);
-  doc.text("HSN code - 998596", x2 + 2, y0 + 14.5);
+  doc.text(`HSN/SAC code - ${hsnCode}`, x2 + 2, y0 + 14.5);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7);
   doc.text("Mode/Terms of Payment", x3 + 2, y0 + 12.2);
@@ -380,14 +433,37 @@ export function downloadBookingBillPdf(params: {
   doc.setFontSize(7.8);
   doc.text("for M/S. ASIAN HOLIDAYS & EXPEDITIONS", right - 2, fy + 5, { align: "right" });
 
-  // Stamp circle outline placeholder
-  doc.setDrawColor(90, 90, 90);
-  doc.setLineWidth(0.3);
-  doc.circle(left + fLeftW + 30, fy + 22, 10);
-  doc.setFontSize(5.5);
-  doc.setTextColor(70, 70, 70);
-  doc.text("ASIAN HOLIDAYS", left + fLeftW + 30, fy + 21, { align: "center" });
-  doc.text("GUWAHATI", left + fLeftW + 30, fy + 24, { align: "center" });
+  // Round stamp image (fallback to drawn circle)
+  if (stampImg) {
+    try {
+      doc.addImage(stampImg, "JPEG", left + fLeftW + 18, fy + 10, 24, 24);
+    } catch {
+      doc.setDrawColor(90, 90, 90);
+      doc.setLineWidth(0.3);
+      doc.circle(left + fLeftW + 30, fy + 22, 10);
+      doc.setFontSize(5.5);
+      doc.setTextColor(70, 70, 70);
+      doc.text("ASIAN HOLIDAYS", left + fLeftW + 30, fy + 21, { align: "center" });
+      doc.text("GUWAHATI", left + fLeftW + 30, fy + 24, { align: "center" });
+    }
+  } else {
+    doc.setDrawColor(90, 90, 90);
+    doc.setLineWidth(0.3);
+    doc.circle(left + fLeftW + 30, fy + 22, 10);
+    doc.setFontSize(5.5);
+    doc.setTextColor(70, 70, 70);
+    doc.text("ASIAN HOLIDAYS", left + fLeftW + 30, fy + 21, { align: "center" });
+    doc.text("GUWAHATI", left + fLeftW + 30, fy + 24, { align: "center" });
+  }
+
+  // Authorised signature image
+  if (sigImg) {
+    try {
+      doc.addImage(sigImg, "JPEG", right - 44, fy + 15, 32, 14);
+    } catch {
+      // ignore fallback
+    }
+  }
 
   doc.setTextColor(0, 0, 0);
   doc.setFont("helvetica", "normal");

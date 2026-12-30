@@ -4,7 +4,7 @@ import { CheckCircle2, Printer, ShieldCheck } from "lucide-react";
 import { toast } from "react-hot-toast";
 import api from "../../../api/axios";
 import { AuthContext } from "../../../Context/AuthContext";
-import { downloadBookingBillPdf } from "./proposalPdf";
+import { downloadBookingBillPdf, getSacCodeForProposal } from "./proposalPdf";
 import "./ProposalBuilder.css";
 
 interface RazorpaySuccessResponse {
@@ -58,7 +58,11 @@ interface ProposalSummary {
   total_price: string | number;
   per_adult_price: string | number;
   status?: string;
-  payload?: { stops?: { starRating?: number | string | null }[] };
+  payload?: {
+    stops?: { hotelId?: number | null; starRating?: number | string | null }[];
+    dayActivities?: Record<number, unknown[]>;
+    dayOverrides?: Record<number, { transferLabel?: string | null }>;
+  };
   bookings?: (BookingReceipt & {
     travelers?: TravelerForm[];
     contact_info?: { email?: string; phone?: string; city?: string };
@@ -232,6 +236,11 @@ const ProposalCheckoutPage = () => {
                       proposal.payload?.stops && proposal.payload.stops.length > 0
                         ? Math.max(...proposal.payload.stops.map((s) => Number(s.starRating) || 0))
                         : 0,
+                    hsnCode: getSacCodeForProposal({
+                      hasHotels: Boolean(proposal.payload?.stops?.some((s) => Boolean(s.hotelId))),
+                      hasActivities: Object.values(proposal.payload?.dayActivities || {}).some((list) => Array.isArray(list) && list.length > 0),
+                      hasTransfers: Object.values(proposal.payload?.dayOverrides || {}).some((ov) => Boolean(ov?.transferLabel)),
+                    }),
                     travelers,
                     contact: { email, phone, city },
                   })

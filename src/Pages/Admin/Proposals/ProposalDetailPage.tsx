@@ -6,7 +6,7 @@ import api from "../../../api/axios";
 import { AuthContext } from "../../../Context/AuthContext";
 import type { ProposalDraft } from "./proposalTypes";
 import { addDays, formatAmPm, formatDisplayDate, getStatusPillClass } from "./proposalUtils";
-import { downloadBookingBillPdf, downloadProposalPdf } from "./proposalPdf";
+import { downloadBookingBillPdf, downloadProposalPdf, getSacCodeForProposal } from "./proposalPdf";
 import "./ProposalBuilder.css";
 
 interface ExistingBooking {
@@ -303,6 +303,11 @@ const ProposalDetailPage = () => {
                     remainingAmount: Number(activeBooking.remaining_amount),
                     status: activeBooking.status,
                     maxStarRating: stops.length > 0 ? Math.max(...stops.map((s) => Number(s.starRating) || 0)) : 0,
+                    hsnCode: getSacCodeForProposal({
+                      hasHotels: stops.some((s) => Boolean(s.hotelId)),
+                      hasActivities: Object.values(draft.dayActivities || {}).some((list) => (list || []).length > 0),
+                      hasTransfers: Object.values(draft.dayOverrides || {}).some((ov) => Boolean(ov?.transferLabel)),
+                    }),
                     travelers: activeBooking.travelers || [],
                     contact: {
                       email: activeBooking.contact_info?.email || "",
