@@ -44,9 +44,9 @@ export const Login = () => {
 
     useEffect(() => {
       if (auth?.isAuthenticated && location.pathname === "/login") {
-        navigate("/dashboard");
+        navigate(auth.user?.role === "user" ? "/home" : "/dashboard");
       }
-    }, [auth?.isAuthenticated, navigate, location]);
+    }, [auth?.isAuthenticated, auth?.user?.role, navigate, location]);
 
     const [mode, setMode] = useState<"login" | "register">(
       searchParams.get("mode") === "register" ? "register" : "login"
@@ -93,7 +93,7 @@ export const Login = () => {
             });
             if (res.data.status) {
               login(res.data.data.token, res.data.data.user);
-              navigate("/dashboard");
+              navigate(res.data.data.user?.role === "user" ? "/home" : "/dashboard");
             }
           } catch (err: unknown) {
             const eObj = err as ApiError;
@@ -127,8 +127,8 @@ export const Login = () => {
           const res = await api.post<LoginResponse>("/login", payload);
         
           if (res.data.status) {
-            login(res.data.data.token, res.data.data.user); 
-            navigate("/dashboard"); 
+            login(res.data.data.token, res.data.data.user);
+            navigate(res.data.data.user?.role === "user" ? "/home" : "/dashboard");
           }
 
         } catch (err: unknown) {
