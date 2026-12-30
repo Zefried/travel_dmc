@@ -1,9 +1,8 @@
 import {useState, useEffect, useContext } from "react";
-import { Eye, EyeOff, Mail, Lock, User, Phone } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, User, Phone, ArrowLeft } from "lucide-react";
 import "./Styles/Login.css";
-import logo from "../../assets/logo/dash.png";
 import api from "../../api/axios";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../../Context/AuthContext";
 
 interface LoginPayload {
@@ -146,34 +145,41 @@ export const Login = () => {
     };
 
     return (
-      <div className="lg-page lg-login-page">
-        <div className="lg-bg-effects"></div>
-        <div className="lg-grid-overlay"></div>
+      <div className="lg-page">
+        <Link to="/home" className="lg-back-link">
+          <ArrowLeft size={14} />
+          <span>Back to Asian Holidays</span>
+        </Link>
 
         <div className="lg-login-card">
             <div className="lg-login-header">
-            <div className="lg-logo">
-                <img
-                style={{ borderRadius: "30px", height: "40px", width: "40px" }}
-                src={logo}
-                alt="Logo"
-                />
-            </div>
+              <Link to="/home" className="lg-brand-row">
+                <span className="lg-brand-badge">AH</span>
+                <span className="lg-brand-name">Asian Holidays</span>
+              </Link>
 
-            <h1 className="lg-title">
-              {mode === "register"
-                ? registerRole === "agent"
-                  ? "Register as Travel Agent"
-                  : "Create Your Account"
-                : "Welcome Back"}
-            </h1>
-            <p className="lg-subtitle">
-              {mode === "register"
-                ? registerRole === "agent"
-                  ? "Create your agent account to build trip proposals with markup"
-                  : "Sign up to plan custom trips and manage your bookings"
-                : "Sign in to access your dashboard"}
-            </p>
+              {mode === "register" && (
+                <div>
+                  <span className="lg-role-pill">
+                    {registerRole === "agent" ? "Travel Agent Account" : "Traveler Account"}
+                  </span>
+                </div>
+              )}
+
+              <h1 className="lg-title">
+                {mode === "register"
+                  ? registerRole === "agent"
+                    ? "Register as Agent"
+                    : "Create your account"
+                  : "Welcome back"}
+              </h1>
+              <p className="lg-subtitle">
+                {mode === "register"
+                  ? registerRole === "agent"
+                    ? "Build custom trip proposals with partner markup"
+                    : "Plan custom trips and manage your bookings easily"
+                  : "Sign in to continue to Asian Holidays"}
+              </p>
             </div>
 
             <form className="lg-login-body" onSubmit={handleSubmit}>
@@ -249,18 +255,20 @@ export const Login = () => {
                       : "Sign In"}
               </button>
 
+              <div className="lg-divider" />
+
               {mode === "register" ? (
-                <div style={{ marginTop: 12, textAlign: "center", fontSize: 13 }}>
-                  <div style={{ color: "#475569", marginBottom: 6 }}>
+                <div className="lg-switch-area">
+                  <div>
                     {registerRole === "user" ? (
                       <>
                         Are you a travel agent?{" "}
                         <button
                           type="button"
-                          style={{ background: "transparent", border: "none", color: "#2563eb", fontWeight: 700, cursor: "pointer", padding: 0 }}
+                          className="lg-link-btn"
                           onClick={() => { setRegisterRole("agent"); setError(""); }}
                         >
-                          Sign up as an Agent →
+                          Sign up as Agent →
                         </button>
                       </>
                     ) : (
@@ -268,35 +276,40 @@ export const Login = () => {
                         Booking for yourself?{" "}
                         <button
                           type="button"
-                          style={{ background: "transparent", border: "none", color: "#2563eb", fontWeight: 700, cursor: "pointer", padding: 0 }}
+                          className="lg-link-btn"
                           onClick={() => { setRegisterRole("user"); setError(""); }}
                         >
-                          Sign up as a Customer →
+                          Sign up as Customer →
                         </button>
                       </>
                     )}
                   </div>
                   <button
                     type="button"
-                    style={{ background: "transparent", border: "none", color: "#0f172a", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+                    className="lg-link-btn lg-link-muted"
                     onClick={() => { setMode("login"); setError(""); }}
                   >
-                    Already have an account? Sign In →
+                    Already have an account? Sign In
                   </button>
                 </div>
               ) : (
-                <button
-                  type="button"
-                  style={{ marginTop: 10, background: "transparent", border: "none", color: "#2563eb", fontSize: 13, fontWeight: 600, cursor: "pointer", width: "100%" }}
-                  onClick={() => { setMode("register"); setRegisterRole("user"); setError(""); }}
-                >
-                  New here? Create an Account →
-                </button>
+                <div className="lg-switch-area">
+                  <div>
+                    New to Asian Holidays?{" "}
+                    <button
+                      type="button"
+                      className="lg-link-btn"
+                      onClick={() => { setMode("register"); setRegisterRole("user"); setError(""); }}
+                    >
+                      Create an account
+                    </button>
+                  </div>
+                </div>
               )}
             </form>
 
             <p className="lg-login-note">
-            Secure login powered by your system 🔒
+              Protected &amp; encrypted sign-in
             </p>
         </div>
       </div>
