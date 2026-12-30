@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useContext, useState, type FormEvent } from "react";
 import { X, Save } from "lucide-react";
+import { AuthContext } from "../../../Context/AuthContext";
 
 const CUSTOMER_TYPES = [
   "Repeat",
@@ -34,7 +35,9 @@ export const SaveProposalModal = ({
   onSave: (values: SaveProposalFormValues) => void;
   onClose: () => void;
 }) => {
-  const [customerName, setCustomerName] = useState("");
+  const auth = useContext(AuthContext);
+  const isCustomer = auth?.user?.role === "user";
+  const [customerName, setCustomerName] = useState(isCustomer ? auth?.user?.name || "" : "");
   const [customerType, setCustomerType] = useState("Referred");
   const [title, setTitle] = useState(initialTitle);
   const [estimatedDate, setEstimatedDate] = useState(new Date().toISOString().slice(0, 10));
@@ -42,9 +45,10 @@ export const SaveProposalModal = ({
   const [markupType, setMarkupType] = useState<"percentage" | "flat">("percentage");
   const [markupValue, setMarkupValue] = useState("5");
 
-  const numMarkup = Math.max(0, Number(markupValue) || 0);
-  const grossPrice =
-    markupType === "flat"
+  const numMarkup = isCustomer ? 0 : Math.max(0, Number(markupValue) || 0);
+  const grossPrice = isCustomer
+    ? netPrice
+    : markupType === "flat"
       ? Math.round(netPrice + numMarkup)
       : Math.round(netPrice + (netPrice * numMarkup) / 100);
 
@@ -56,8 +60,8 @@ export const SaveProposalModal = ({
       title: title.trim() || initialTitle,
       estimated_booking_date: estimatedDate,
       flights_booked: flightsBooked,
-      markup_type: markupType,
-      markup_value: numMarkup,
+      markup_type: isCustomer ? "flat" : markupType,
+      markup_value: isCustomer ? 0 : numMarkup,
     });
   };
 
@@ -111,27 +115,37 @@ export const SaveProposalModal = ({
             </div>
           </div>
 
-          <div className="prop-config-grid">
-            <div className="prop-field">
-              <label className="prop-label">Add Agent Markup</label>
-              <input type="number" min={0} className="prop-input" value={markupValue} onChange={(e) => setMarkupValue(e.target.value)} />
+          {!isCustomer && (
+            <div className="prop-config-grid">
+              <div className="prop-field">
+                <label className="prop-label">Add Agent Markup</label>
+                <input type="number" min={0} className="prop-input" value={markupValue} onChange={(e) => setMarkupValue(e.target.value)} />
+              </div>
+              <div className="prop-field">
+                <label className="prop-label">Markup Type</label>
+                <select className="prop-input" value={markupType} onChange={(e) => setMarkupType(e.target.value as "percentage" | "flat")}>
+                  <option value="percentage">Percentage (%)</option>
+                  <option value="flat">Flat (₹)</option>
+                </select>
+              </div>
             </div>
-            <div className="prop-field">
-              <label className="prop-label">Markup Type</label>
-              <select className="prop-input" value={markupType} onChange={(e) => setMarkupType(e.target.value as "percentage" | "flat")}>
-                <option value="percentage">Percentage (%)</option>
-                <option value="flat">Flat (₹)</option>
-              </select>
-            </div>
-          </div>
+          )}
 
           <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: 12, fontSize: 13 }}>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>Net Price:</span><strong>₹{netPrice.toLocaleString()}</strong>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
-              <span>Gross Price (incl. Markup):</span><strong style={{ color: "#15803d" }}>₹{grossPrice.toLocaleString()}</strong>
-            </div>
+            {isCustomer ? (
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span>Total Price:</span><strong style={{ color: "#0f172a" }}>₹{netPrice.toLocaleString()}</strong>
+              </div>
+            ) : (
+              <>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>Net Price:</span><strong>₹{netPrice.toLocaleString()}</strong>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
+                  <span>Gross Price (incl. Markup):</span><strong style={{ color: "#15803d" }}>₹{grossPrice.toLocaleString()}</strong>
+                </div>
+              </>
+            )}
           </div>
 
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>

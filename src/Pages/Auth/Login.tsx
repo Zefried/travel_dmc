@@ -51,7 +51,15 @@ export const Login = () => {
     const [mode, setMode] = useState<"login" | "register">(
       searchParams.get("mode") === "register" ? "register" : "login"
     );
+    const [registerRole, setRegisterRole] = useState<"user" | "agent">(
+      searchParams.get("role") === "agent" ? "agent" : "user"
+    );
     const [showPassword, setShowPassword] = useState<boolean>(false);
+
+    useEffect(() => {
+      setMode(searchParams.get("mode") === "register" ? "register" : "login");
+      setRegisterRole(searchParams.get("role") === "agent" ? "agent" : "user");
+    }, [searchParams]);
 
     const [name, setName] = useState<string>("");
     const [phone, setPhone] = useState<string>("");
@@ -81,6 +89,7 @@ export const Login = () => {
               email: email.trim(),
               phone: phone.trim() || null,
               password,
+              role: registerRole,
             });
             if (res.data.status) {
               login(res.data.data.token, res.data.data.user);
@@ -151,8 +160,20 @@ export const Login = () => {
                 />
             </div>
 
-            <h1 className="lg-title">{mode === "register" ? "Register as Agent" : "Welcome Back"}</h1>
-            <p className="lg-subtitle">{mode === "register" ? "Create your agent account to build trip proposals" : "Sign in to access your dashboard"}</p>
+            <h1 className="lg-title">
+              {mode === "register"
+                ? registerRole === "agent"
+                  ? "Register as Travel Agent"
+                  : "Create Your Account"
+                : "Welcome Back"}
+            </h1>
+            <p className="lg-subtitle">
+              {mode === "register"
+                ? registerRole === "agent"
+                  ? "Create your agent account to build trip proposals with markup"
+                  : "Sign up to plan custom trips and manage your bookings"
+                : "Sign in to access your dashboard"}
+            </p>
             </div>
 
             <form className="lg-login-body" onSubmit={handleSubmit}>
@@ -217,16 +238,61 @@ export const Login = () => {
               {error && <p className="lg-error-text">{error}</p>}
 
               <button className="lg-login-btn" type="submit" disabled={loading}>
-                  {loading ? (mode === "register" ? "Creating account..." : "Signing in...") : (mode === "register" ? "Create Agent Account" : "Sign In")}
+                  {loading
+                    ? mode === "register"
+                      ? "Creating account..."
+                      : "Signing in..."
+                    : mode === "register"
+                      ? registerRole === "agent"
+                        ? "Create Agent Account"
+                        : "Sign Up"
+                      : "Sign In"}
               </button>
 
-              <button
-                type="button"
-                style={{ marginTop: 10, background: "transparent", border: "none", color: "#2563eb", fontSize: 13, fontWeight: 600, cursor: "pointer", width: "100%" }}
-                onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}
-              >
-                {mode === "login" ? "New travel agent? Register as Agent →" : "Already have an account? Sign In →"}
-              </button>
+              {mode === "register" ? (
+                <div style={{ marginTop: 12, textAlign: "center", fontSize: 13 }}>
+                  <div style={{ color: "#475569", marginBottom: 6 }}>
+                    {registerRole === "user" ? (
+                      <>
+                        Are you a travel agent?{" "}
+                        <button
+                          type="button"
+                          style={{ background: "transparent", border: "none", color: "#2563eb", fontWeight: 700, cursor: "pointer", padding: 0 }}
+                          onClick={() => { setRegisterRole("agent"); setError(""); }}
+                        >
+                          Sign up as an Agent →
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        Booking for yourself?{" "}
+                        <button
+                          type="button"
+                          style={{ background: "transparent", border: "none", color: "#2563eb", fontWeight: 700, cursor: "pointer", padding: 0 }}
+                          onClick={() => { setRegisterRole("user"); setError(""); }}
+                        >
+                          Sign up as a Customer →
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    style={{ background: "transparent", border: "none", color: "#0f172a", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+                    onClick={() => { setMode("login"); setError(""); }}
+                  >
+                    Already have an account? Sign In →
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  style={{ marginTop: 10, background: "transparent", border: "none", color: "#2563eb", fontSize: 13, fontWeight: 600, cursor: "pointer", width: "100%" }}
+                  onClick={() => { setMode("register"); setRegisterRole("user"); setError(""); }}
+                >
+                  New here? Create an Account →
+                </button>
+              )}
             </form>
 
             <p className="lg-login-note">

@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Printer, Edit3, CheckCircle2, ChevronDown, ChevronUp } from "lucide-react";
 import { toast } from "react-hot-toast";
 import api from "../../../api/axios";
+import { AuthContext } from "../../../Context/AuthContext";
 import type { ProposalDraft } from "./proposalTypes";
 import { addDays, formatAmPm, formatDisplayDate, getStatusPillClass } from "./proposalUtils";
 import { downloadBookingBillPdf, downloadProposalPdf } from "./proposalPdf";
@@ -48,6 +49,8 @@ interface ProposalDetail {
 const ProposalDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const auth = useContext(AuthContext);
+  const isCustomer = auth?.user?.role === "user";
   const [proposal, setProposal] = useState<ProposalDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"itinerary" | "inclusions" | "policies">("itinerary");
@@ -246,10 +249,14 @@ const ProposalDetailPage = () => {
         <aside className="prop-summary">
           <h3 style={{ margin: "0 0 12px", fontSize: 18 }}>Price Breakdown</h3>
           <div className="prop-price-row"><span>Price per adult</span><strong>₹{Number(proposal.per_adult_price).toLocaleString()}</strong></div>
-          <div className="prop-price-row"><span>Net Price</span><strong>₹{net.toLocaleString()}</strong></div>
-          <div className="prop-price-row"><span>Partner Markup</span><strong style={{ color: "#15803d" }}>+₹{markupAmt.toLocaleString()}</strong></div>
+          {!isCustomer && (
+            <>
+              <div className="prop-price-row"><span>Net Price</span><strong>₹{net.toLocaleString()}</strong></div>
+              <div className="prop-price-row"><span>Partner Markup</span><strong style={{ color: "#15803d" }}>+₹{markupAmt.toLocaleString()}</strong></div>
+            </>
+          )}
 
-          {!isConfirmed && (editingMarkup ? (
+          {!isCustomer && !isConfirmed && (editingMarkup ? (
             <div style={{ background: "#f8fafc", padding: 10, borderRadius: 8, marginTop: 8 }}>
               <div style={{ display: "flex", gap: 6 }}>
                 <input type="number" min={0} className="prop-input" value={markupVal} onChange={(e) => setMarkupVal(e.target.value)} />
@@ -271,8 +278,8 @@ const ProposalDetailPage = () => {
 
           <hr style={{ border: "none", borderTop: "1px solid #e2e8f0", margin: "12px 0" }} />
           <div className="prop-price-row" style={{ alignItems: "center" }}>
-            <strong style={{ color: "#0f172a" }}>Total Gross Price</strong>
-            <span className="prop-total">₹{gross.toLocaleString()}</span>
+            <strong style={{ color: "#0f172a" }}>{isCustomer ? "Total Price" : "Total Gross Price"}</strong>
+            <span className="prop-total">₹{(isCustomer ? net : gross).toLocaleString()}</span>
           </div>
 
           {isConfirmed && activeBooking ? (
@@ -295,6 +302,7 @@ const ProposalDetailPage = () => {
                     paidAmount: Number(activeBooking.paid_amount),
                     remainingAmount: Number(activeBooking.remaining_amount),
                     status: activeBooking.status,
+                    maxStarRating: stops.length > 0 ? Math.max(...stops.map((s) => Number(s.starRating) || 0)) : 0,
                     travelers: activeBooking.travelers || [],
                     contact: {
                       email: activeBooking.contact_info?.email || "",

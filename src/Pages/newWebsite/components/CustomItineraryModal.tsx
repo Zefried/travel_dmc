@@ -43,7 +43,7 @@ export const CustomItineraryModal = ({ isOpen, onClose }: CustomItineraryModalPr
   const auth = useContext(AuthContext);
   const canCreateProposal =
     Boolean(auth?.isAuthenticated) &&
-    ["agent", "admin", "subadmin"].includes((auth?.user?.role || "").toLowerCase());
+    ["user", "agent", "admin", "subadmin"].includes((auth?.user?.role || "").toLowerCase());
   const [cities, setCities] = useState<CityOption[]>([]);
   const [loadingCities, setLoadingCities] = useState(false);
 
@@ -336,10 +336,10 @@ export const CustomItineraryModal = ({ isOpen, onClose }: CustomItineraryModalPr
           {!canCreateProposal ? (
             <div style={{ padding: "14px 16px", background: "#fff7ed", border: "1px solid #fdba74", borderRadius: 12, marginTop: 8 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, color: "#9a3412", fontSize: 14 }}>
-                <Lock size={16} /> Agent Login Required
+                <Lock size={16} /> Login Required
               </div>
               <p style={{ margin: "6px 0 12px", fontSize: 13, color: "#7c2d12" }}>
-                Only registered Agents can create custom itineraries. Please sign in or register as an Agent first.
+                Please sign in or create an account to build and save your custom itinerary.
               </p>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                 <button
@@ -348,7 +348,7 @@ export const CustomItineraryModal = ({ isOpen, onClose }: CustomItineraryModalPr
                   style={{ flex: 1, height: "42px" }}
                   onClick={() => { onClose(); navigate("/login"); }}
                 >
-                  Login as Agent
+                  Login
                 </button>
                 <button
                   type="button"
@@ -356,7 +356,7 @@ export const CustomItineraryModal = ({ isOpen, onClose }: CustomItineraryModalPr
                   style={{ flex: 1, height: "42px", border: "1px solid #cbd5e1", background: "#fff" }}
                   onClick={() => { onClose(); navigate("/login?mode=register"); }}
                 >
-                  Register as Agent
+                  Create Account
                 </button>
               </div>
             </div>

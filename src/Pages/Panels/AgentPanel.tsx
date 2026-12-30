@@ -38,6 +38,7 @@ interface AgentDashboardData {
 
 const AgentPanel = () => {
   const auth = useContext(AuthContext);
+  const isCustomer = auth?.user?.role === "user";
   const [data, setData] = useState<AgentDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [historyItem, setHistoryItem] = useState<AgentDashboardData["followups"][0] | null>(null);
@@ -54,8 +55,12 @@ const AgentPanel = () => {
     <div className="ag-wrap">
       <section className="ag-hero">
         <div>
-          <h1 className="ag-hero-title">Welcome, {auth?.user?.name || "Partner"}</h1>
-          <p className="ag-hero-sub">Build proposals, track bookings, and manage your pending payments.</p>
+          <h1 className="ag-hero-title">Welcome, {auth?.user?.name || (isCustomer ? "Traveler" : "Partner")}</h1>
+          <p className="ag-hero-sub">
+            {isCustomer
+              ? "Plan custom trips, view your bookings, and track pending payments."
+              : "Build proposals, track bookings, and manage your pending payments."}
+          </p>
         </div>
         <div className="ag-quick-row">
           <Link to="/dashboard/proposals/create" className="ag-fab">
@@ -75,10 +80,12 @@ const AgentPanel = () => {
           <div className="ag-kpi-label">Pending Payment Due</div>
           <div className="ag-kpi-val ag-kpi-orange">₹{Number(s?.pending_due_amount ?? 0).toLocaleString()}</div>
         </div>
-        <div className="ag-kpi">
-          <div className="ag-kpi-label">Markup Earnings</div>
-          <div className="ag-kpi-val ag-kpi-green">₹{Number(s?.markup_earnings ?? 0).toLocaleString()}</div>
-        </div>
+        {!isCustomer && (
+          <div className="ag-kpi">
+            <div className="ag-kpi-label">Markup Earnings</div>
+            <div className="ag-kpi-val ag-kpi-green">₹{Number(s?.markup_earnings ?? 0).toLocaleString()}</div>
+          </div>
+        )}
         <div className="ag-kpi">
           <div className="ag-kpi-label">Total Bookings</div>
           <div className="ag-kpi-val">{s?.total_bookings ?? 0}</div>

@@ -24,7 +24,7 @@ export const DashboardHome = () => {
     <Suspense fallback={<div>Loading...</div>}>
       {role === "admin" && <AdminPanel />}
       {role === "vehicle_admin" && <VehiclePanelDB />}
-      {role === "agent" && <AgentPanel />}
+      {(role === "agent" || role === "user") && <AgentPanel />}
       {role === "hotel_admin" && <HotelAdminPanel />}
 
     </Suspense>

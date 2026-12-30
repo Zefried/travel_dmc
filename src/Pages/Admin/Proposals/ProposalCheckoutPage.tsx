@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useContext, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CheckCircle2, Printer, ShieldCheck } from "lucide-react";
 import { toast } from "react-hot-toast";
 import api from "../../../api/axios";
+import { AuthContext } from "../../../Context/AuthContext";
 import { downloadBookingBillPdf } from "./proposalPdf";
 import "./ProposalBuilder.css";
 
@@ -57,6 +58,7 @@ interface ProposalSummary {
   total_price: string | number;
   per_adult_price: string | number;
   status?: string;
+  payload?: { stops?: { starRating?: number | string | null }[] };
   bookings?: (BookingReceipt & {
     travelers?: TravelerForm[];
     contact_info?: { email?: string; phone?: string; city?: string };
@@ -65,6 +67,8 @@ interface ProposalSummary {
 
 const ProposalCheckoutPage = () => {
   const { id } = useParams();
+  const auth = useContext(AuthContext);
+  const isCustomer = auth?.user?.role === "user";
   const [proposal, setProposal] = useState<ProposalSummary | null>(null);
   const [settings, setSettings] = useState<PaymentSettings>({ partial_payment_enabled: true, partial_payment_percent: 30 });
   const [loading, setLoading] = useState(true);
@@ -112,9 +116,10 @@ const ProposalCheckoutPage = () => {
   if (!proposal) return <div className="prop-container"><div className="prop-empty">Proposal not found.</div></div>;
 
   const net = Number(proposal.net_price || proposal.total_price || 0);
-  const gross = Number(proposal.gross_price || net);
-  const markup = Math.max(0, gross - net);
-  const basePayable = paymentMode === "gross" ? gross : net;
+  const gross = isCustomer ? net : Number(proposal.gross_price || net);
+  const markup = isCustomer ? 0 : Math.max(0, gross - net);
+  const effectivePaymentMode: "net" | "gross" = isCustomer ? "net" : paymentMode;
+  const basePayable = effectivePaymentMode === "gross" ? gross : net;
   const pct = Number(settings.partial_payment_percent || 30);
   const isPartial = paymentPlan === "partial" && settings.partial_payment_enabled;
   const payNowAmount = isPartial ? Math.round(basePayable * pct) / 100 : basePayable;
@@ -135,7 +140,7 @@ const ProposalCheckoutPage = () => {
     try {
       const orderRes = await api.post("/razorpay/create-order", {
         proposal_id: proposal.id,
-        payment_mode: paymentMode,
+        payment_mode: effectivePaymentMode,
         payment_plan: isPartial ? "partial" : "full",
         special_occasion: occasion,
         travelers,
@@ -223,6 +228,10 @@ const ProposalCheckoutPage = () => {
                     paidAmount: Number(receipt.paid_amount),
                     remainingAmount: Number(receipt.remaining_amount),
                     status: receipt.status,
+                    maxStarRating:
+                      proposal.payload?.stops && proposal.payload.stops.length > 0
+                        ? Math.max(...proposal.payload.stops.map((s) => Number(s.starRating) || 0))
+                        : 0,
                     travelers,
                     contact: { email, phone, city },
                   })
@@ -235,9 +244,13 @@ const ProposalCheckoutPage = () => {
           </div>
 
           <hr style={{ border: "none", borderTop: "1px solid #e2e8f0", margin: "16px 0" }} />
-          <div className="prop-price-row"><span>Payment Mode</span><strong style={{ textTransform: "uppercase" }}>Pay {receipt.payment_mode}</strong></div>
-          <div className="prop-price-row"><span>Net Price</span><span>₹{Number(receipt.net_amount).toLocaleString()}</span></div>
-          <div className="prop-price-row"><span>Partner Markup</span><span>₹{Number(receipt.markup_amount).toLocaleString()}</span></div>
+          {!isCustomer && (
+            <>
+              <div className="prop-price-row"><span>Payment Mode</span><strong style={{ textTransform: "uppercase" }}>Pay {receipt.payment_mode}</strong></div>
+              <div className="prop-price-row"><span>Net Price</span><span>₹{Number(receipt.net_amount).toLocaleString()}</span></div>
+              <div className="prop-price-row"><span>Partner Markup</span><span>₹{Number(receipt.markup_amount).toLocaleString()}</span></div>
+            </>
+          )}
           <div className="prop-price-row"><span>Paid Now</span><strong style={{ color: "#15803d" }}>₹{Number(receipt.paid_amount).toLocaleString()}</strong></div>
           {Number(receipt.remaining_amount) > 0 && (
             <div className="prop-price-row"><span>Remaining Balance (Payment Follow-up)</span><strong style={{ color: "#b45309" }}>₹{Number(receipt.remaining_amount).toLocaleString()}</strong></div>
@@ -341,25 +354,27 @@ const ProposalCheckoutPage = () => {
 
           <div className="prop-card">
             <h3 style={{ margin: "0 0 12px", fontSize: 16 }}>Payment Options</h3>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
-              <label className="prop-opt-card" style={{ marginTop: 0, cursor: "pointer", borderColor: paymentMode === "net" ? "#2563eb" : "#e2e8f0" }}>
-                <div>
-                  <strong>Pay Net — ₹{net.toLocaleString()}</strong>
-                  <div style={{ fontSize: 12, color: "#64748b" }}>No partner margin / markup</div>
-                </div>
-                <input type="radio" checked={paymentMode === "net"} onChange={() => setPaymentMode("net")} />
-              </label>
-              <label className="prop-opt-card" style={{ marginTop: 0, cursor: "pointer", borderColor: paymentMode === "gross" ? "#2563eb" : "#e2e8f0" }}>
-                <div>
-                  <strong>Pay Gross — ₹{gross.toLocaleString()}</strong>
-                  <div style={{ fontSize: 12, color: "#15803d" }}>Includes ₹{markup.toLocaleString()} markup</div>
-                </div>
-                <input type="radio" checked={paymentMode === "gross"} onChange={() => setPaymentMode("gross")} />
-              </label>
-            </div>
+            {!isCustomer && (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+                <label className="prop-opt-card" style={{ marginTop: 0, cursor: "pointer", borderColor: paymentMode === "net" ? "#2563eb" : "#e2e8f0" }}>
+                  <div>
+                    <strong>Pay Net — ₹{net.toLocaleString()}</strong>
+                    <div style={{ fontSize: 12, color: "#64748b" }}>No partner margin / markup</div>
+                  </div>
+                  <input type="radio" checked={paymentMode === "net"} onChange={() => setPaymentMode("net")} />
+                </label>
+                <label className="prop-opt-card" style={{ marginTop: 0, cursor: "pointer", borderColor: paymentMode === "gross" ? "#2563eb" : "#e2e8f0" }}>
+                  <div>
+                    <strong>Pay Gross — ₹{gross.toLocaleString()}</strong>
+                    <div style={{ fontSize: 12, color: "#15803d" }}>Includes ₹{markup.toLocaleString()} markup</div>
+                  </div>
+                  <input type="radio" checked={paymentMode === "gross"} onChange={() => setPaymentMode("gross")} />
+                </label>
+              </div>
+            )}
 
             {settings.partial_payment_enabled && (
-              <div style={{ marginTop: 14, padding: 12, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10 }}>
+              <div style={{ marginTop: isCustomer ? 0 : 14, padding: 12, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10 }}>
                 <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 8 }}>Payment Schedule</div>
                 <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
                   <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
@@ -378,9 +393,15 @@ const ProposalCheckoutPage = () => {
 
         <aside className="prop-summary">
           <h3 style={{ margin: "0 0 12px", fontSize: 18 }}>Your Price Summary</h3>
-          <div className="prop-price-row"><span>Total Price - Net</span><span>₹{net.toLocaleString()}</span></div>
-          <div className="prop-price-row"><span>Partner Margin/Markup</span><span>₹{markup.toLocaleString()}</span></div>
-          <div className="prop-price-row"><span>Total Price - Gross</span><strong>₹{gross.toLocaleString()}</strong></div>
+          {isCustomer ? (
+            <div className="prop-price-row"><span>Total Trip Price</span><strong>₹{net.toLocaleString()}</strong></div>
+          ) : (
+            <>
+              <div className="prop-price-row"><span>Total Price - Net</span><span>₹{net.toLocaleString()}</span></div>
+              <div className="prop-price-row"><span>Partner Margin/Markup</span><span>₹{markup.toLocaleString()}</span></div>
+              <div className="prop-price-row"><span>Total Price - Gross</span><strong>₹{gross.toLocaleString()}</strong></div>
+            </>
+          )}
           <hr style={{ border: "none", borderTop: "1px solid #e2e8f0", margin: "12px 0" }} />
           <div className="prop-price-row" style={{ alignItems: "center" }}>
             <strong style={{ color: "#0f172a" }}>Amount to pay now</strong>

@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import type { ReactNode } from "react";
 
 
-export type Role = "admin" | "subadmin" | "department" | "vehicle_admin" | "hotel_admin";
+export type Role = "admin" | "subadmin" | "department" | "agent" | "user" | "vehicle_admin" | "hotel_admin";
 
 type User = {
   id: number;

@@ -107,16 +107,16 @@ export const navigationConfig: NavigationItem[] = [
     showInSidebar: true,
   },
   {
-    name: "Agent Home",
+    name: "Home",
     icon: Home,
     path: "/dashboard",
-    allowedRoles: ["agent", "hotel_admin", "vehicle_admin"],
+    allowedRoles: ["agent", "user", "hotel_admin", "vehicle_admin"],
     showInSidebar: true,
   },
   {
     name: "Proposals",
     icon: Calendar,
-    allowedRoles: ["admin", "subadmin", "agent"],
+    allowedRoles: ["admin", "subadmin", "agent", "user"],
     showInSidebar: true,
     children: [
       {
@@ -124,14 +124,14 @@ export const navigationConfig: NavigationItem[] = [
         icon: Plus,
         path: "/dashboard/proposals/create",
         element: <CreateProposalPage />,
-        allowedRoles: ["admin", "subadmin", "agent"],
+        allowedRoles: ["admin", "subadmin", "agent", "user"],
       },
       {
         name: "Saved Proposals",
         icon: List,
         path: "/dashboard/proposals",
         element: <SavedProposalsPage />,
-        allowedRoles: ["admin", "subadmin", "agent"],
+        allowedRoles: ["admin", "subadmin", "agent", "user"],
       },
     ],
   },
@@ -140,7 +140,7 @@ export const navigationConfig: NavigationItem[] = [
     icon: Calendar,
     path: "/dashboard/proposals/:id",
     element: <ProposalDetailPage />,
-    allowedRoles: ["admin", "subadmin", "agent"],
+    allowedRoles: ["admin", "subadmin", "agent", "user"],
     showInSidebar: false,
   },
   {
@@ -148,7 +148,7 @@ export const navigationConfig: NavigationItem[] = [
     icon: Calendar,
     path: "/dashboard/proposals/:id/book",
     element: <ProposalCheckoutPage />,
-    allowedRoles: ["admin", "subadmin", "agent"],
+    allowedRoles: ["admin", "subadmin", "agent", "user"],
     showInSidebar: false,
   },
   {
@@ -164,7 +164,7 @@ export const navigationConfig: NavigationItem[] = [
     icon: Calendar,
     path: "/dashboard/bookings",
     element: <BookingsPage />,
-    allowedRoles: ["admin", "hotel_admin", "agent"],
+    allowedRoles: ["admin", "hotel_admin", "agent", "user"],
     showInSidebar: true,
   },
   {

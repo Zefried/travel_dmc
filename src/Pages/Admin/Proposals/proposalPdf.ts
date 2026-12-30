@@ -134,6 +134,13 @@ function numberToIndianWords(amount: number): string {
   return `${parts.join(" ")} Only`;
 }
 
+export function getGstRateByStars(stops?: { starRating?: number | string | null }[] | null, fallbackMaxStars?: number): number {
+  const maxStars = stops && stops.length > 0
+    ? Math.max(...stops.map((s) => Number(s?.starRating) || 0))
+    : Number(fallbackMaxStars) || 0;
+  return maxStars > 3 ? 18 : 5;
+}
+
 export function downloadBookingBillPdf(params: {
   bookingReference: string;
   proposalReference: string;
@@ -144,6 +151,7 @@ export function downloadBookingBillPdf(params: {
   paidAmount: number;
   remainingAmount: number;
   status: string;
+  maxStarRating?: number;
   travelers: { title: string; first_name: string; last_name: string }[];
   contact: { email: string; phone: string; city: string };
 }): void {
@@ -157,8 +165,10 @@ export function downloadBookingBillPdf(params: {
   const dated = `${String(now.getDate()).padStart(2, "0")}-${String(now.getMonth() + 1).padStart(2, "0")}-${now.getFullYear()}`;
   const isGross = params.paymentMode.toLowerCase() === "gross";
   const subtotal = isGross ? params.netAmount + params.markupAmount : params.netAmount;
-  const gstAmount = 0;
-  const netTotal = subtotal + gstAmount;
+  const gstRate = (params.maxStarRating ?? 0) > 3 ? 18 : 5;
+  const gstAmount = Math.round(((subtotal * gstRate) / 100) * 100) / 100;
+  const netTotal = Math.round((subtotal + gstAmount) * 100) / 100;
+  const balanceDue = Math.max(0, Math.round((netTotal - params.paidAmount) * 100) / 100);
   const paxCount = Math.max(1, params.travelers.length);
   const perPaxNet = params.netAmount / paxCount;
 
@@ -278,10 +288,10 @@ export function downloadBookingBillPdf(params: {
 
   // Totals rows
   tableRows.push(["", "", "", "", formatINR(subtotal)]);
-  tableRows.push(["", "GST 5%", "", "", formatINR(gstAmount)]);
+  tableRows.push(["", `GST ${gstRate}%`, "", "", formatINR(gstAmount)]);
   tableRows.push(["", "Net Total", "", "", formatINR(netTotal)]);
   tableRows.push(["", "Paid in Advance", "", "", params.paidAmount > 0 ? formatINR(params.paidAmount) : "-"]);
-  tableRows.push(["", "Net Total Balance", "", "", formatINR(params.remainingAmount)]);
+  tableRows.push(["", "Net Total Balance", "", "", formatINR(balanceDue)]);
 
   autoTable(doc, {
     startY: y1 + r2H + 4,

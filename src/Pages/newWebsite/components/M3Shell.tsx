@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { Compass, Home, Phone, FileText, MessageCircle } from "lucide-react";
+import { Compass, Home, Phone, FileText, MessageCircle, LogIn, UserPlus, LayoutDashboard } from "lucide-react";
+import { AuthContext } from "../../../Context/AuthContext";
 import { BRAND_NAME, buildWhatsAppUrl } from "../data/packages";
 import "../styles/m3.css";
 
@@ -10,6 +11,7 @@ interface M3ShellProps {
 }
 
 export const M3Shell = ({ children, stickyBar }: M3ShellProps) => {
+  const auth = useContext(AuthContext);
   const quickWhatsApp = buildWhatsAppUrl(
     `Hi ${BRAND_NAME}, I would like to enquire about a Northeast India tour package.`
   );
@@ -42,7 +44,24 @@ export const M3Shell = ({ children, stickyBar }: M3ShellProps) => {
             </NavLink>
           </nav>
 
-          <div className="m3-topbar-actions">
+          <div className="m3-topbar-actions" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            {auth?.isAuthenticated ? (
+              <Link to="/dashboard" className="m3-btn m3-btn-primary">
+                <LayoutDashboard size={15} />
+                <span>Dashboard</span>
+              </Link>
+            ) : (
+              <>
+                <Link to="/login" className="m3-btn m3-btn-tonal">
+                  <LogIn size={15} />
+                  <span>Login</span>
+                </Link>
+                <Link to="/login?mode=register" className="m3-btn m3-btn-primary">
+                  <UserPlus size={15} />
+                  <span>Sign Up</span>
+                </Link>
+              </>
+            )}
             <a
               href={quickWhatsApp}
               target="_blank"
